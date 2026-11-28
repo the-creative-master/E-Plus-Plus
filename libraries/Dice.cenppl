@@ -1,0 +1,30 @@
+note [@cenppl 1 name="Dice" version="1.0"]
+note [@cenppl description="Dice for games: roll a die, roll two dice, and a coin flip, built on the Random library."]
+note [@cenppl uses Random]
+note [@cenppl feature "roll a die" kind=statement description="Rolls one six-sided die and prints it." example="roll a die"]
+note [@cenppl feature "roll two dice" kind=statement description="Rolls two dice, prints both and their total." example="roll two dice"]
+note [@cenppl feature "flip a coin as words" kind=function description="Returns heads or tails, ready to say or compare." example="say flip a coin as words"]
+
+
+feature "roll a die":
+let 'die' be a random number between 1 and 6
+say "You rolled ", 'die'
+end feature
+
+feature "roll two dice":
+let 'die one' be a random number between 1 and 6
+let 'die two' be a random number between 1 and 6
+say "You rolled ", 'die one', " and ", 'die two', ". Total: ", 'die one' plus 'die two'
+end feature
+
+feature "flip a coin as words":
+let 'coin' be a random number between 1 and 2
+let 'result' be "heads"
+if 'coin' is 2 then let 'result' be "tails"
+end feature
+
+
+note [This is a .cenppl file: the library definition above, then the program that uses it.]
+
+add library "Dice"
+say "Dice is ready. Try: roll a die"

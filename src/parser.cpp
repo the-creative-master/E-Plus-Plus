@@ -829,7 +829,7 @@ std::shared_ptr<Stmt> Parser::parse_while_statement() {
     return std::make_shared<WhileStmt>(cond, body, line, col);
 }
 
-// Release 1.5a2 — conditions can say "and", "or" and "not".
+// Release 1.5b1 — conditions can say "and", "or" and "not".
 // `not` belongs to one condition, `and` binds tighter than `or`, and every
 // side is an ordinary comparison expression, so all the 1.5a1 wordings keep
 // working. A connector with nothing after it is E078.

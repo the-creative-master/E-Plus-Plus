@@ -10,7 +10,7 @@
 
 void print_banner() {
     std::cout << "=========================================================\n";
-    std::cout << "   E++ Programming Language [1.5a2]               \n";
+    std::cout << "   E++ Programming Language [1.5b1]               \n";
     std::cout << "   \"Looks like English, feels like english, and is english\"\n";
     std::cout << "=========================================================\n";
 }
@@ -40,7 +40,7 @@ void print_help() {
     std::cout << "  say the square root of 2\n";
     std::cout << "  add the \"Files\" library\n";
     std::cout << "  delete the file \"notes.txt\"\n";
-    std::cout << "\n1.5a2 conditions:\n";
+    std::cout << "\n1.5b1 conditions:\n";
     std::cout << "  if 'score' is at least 10 and 'lives' is greater than 0 then say \"Play\"\n";
     std::cout << "  if 'day' is \"Saturday\" or 'day' is \"Sunday\" then say \"Weekend\"\n";
     std::cout << "  if not 'ready' then say \"Not yet\"\n";
@@ -48,7 +48,7 @@ void print_help() {
 
 // Release 1.4: one reporter for every family.
 //
-//   [E++ Error F004: Unterminated String]     a fatal lexer error
+//   [E++ Error E005: Unterminated Double Quote]   a mistake in the program
 //     --> file.epp:3:7
 //      |
 //    3 | say "unterminated
@@ -57,7 +57,8 @@ void print_help() {
 //     = Help: ...
 //
 // E codes are general errors, W codes are warnings (the program still runs),
-// Z codes only exist in E++.zip and F codes are fatal. The numbers are the
+// Z codes only exist in E++.zip and F codes are runtime faults (the engine
+// breaking, never the program). The numbers are the
 // ones documented in LANGUAGE.md and js/errors.js.
 static void print_deterministic_error(const std::string& code, const std::string& name,
                                        const std::string& filename, int line, int col,
@@ -179,21 +180,31 @@ static std::string error_name(const std::string& code) {
     if (code == "Z003") return "Game Is Not In E++.zip";
     if (code == "Z004") return "ImprovedWait Is Not In E++.zip";
     if (code == "Z005") return "JavaScript Runtime Is Not In E++.zip";
-    if (code == "F001") return "Lexer Received Invalid Input";
-    if (code == "F002") return "The Program Is Too Large To Lex";
-    if (code == "F003") return "Unrecognised Character";
-    if (code == "F004") return "Unterminated String";
-    if (code == "F005") return "Unterminated Variable Name";
-    if (code == "F006") return "Empty Variable Reference";
-    if (code == "F007") return "Reserved Lexer Code";
-    if (code == "F008") return "Note Without Brackets";
-    if (code == "F009") return "Line Contains A Null Character";
-    if (code == "F010") return "Unrecognised Number";
-    if (code == "F011") return "Comment Characters Are Not E++";
-    if (code == "F012") return "Word Is Too Long";
-    if (code == "F013") return "Unexpected End Of Input Inside A Value";
-    if (code == "F014") return "Invalid Escape Sequence";
-    if (code == "F015") return "Lexer Could Not Build The Token Stream";
+    if (code == "E079") return "Unrecognised Character";
+    if (code == "E080") return "Line Contains A Null Character";
+    if (code == "E081") return "Unrecognised Number";
+    if (code == "E082") return "Word Is Too Long";
+    if (code == "E083") return "Comment Characters Are Not E++";
+    if (code == "E084") return "Invalid Escape Sequence";
+    if (code == "E085") return "The Program Is Too Large To Read";
+    if (code == "E086") return "Reserved Lexer Code";
+    if (code == "E087") return "Unexpected End Of Input Inside A Value";
+    if (code == "E088") return "Note Without Brackets";
+    if (code == "F001") return "Custom Runtime Could Not Load";
+    if (code == "F002") return "Out Of Memory";
+    if (code == "F003") return "Native Bridge Failed";
+    if (code == "F004") return "Internal Invariant Broken";
+    if (code == "F005") return "Runtime Rejected The Program";
+    if (code == "F006") return "Library Payload Corrupt";
+    if (code == "F007") return "Runtime Timed Out";
+    if (code == "F008") return "Sandbox Breach Stopped";
+    if (code == "F009") return "Runtime Crashed";
+    if (code == "F010") return "Unsupported Runtime Target";
+    if (code == "F011") return "Runtime Version Mismatch";
+    if (code == "F012") return "Custom Runtime Ran Too Long";
+    if (code == "F013") return "Runtime Refused The Output";
+    if (code == "F014") return "Memory Limit Reached";
+    if (code == "F015") return "Lexer Runtime Unavailable";
     return "E++ Error " + code;
 }
 
@@ -277,6 +288,16 @@ static std::string error_help(const std::string& code) {
     if (code == "E076") return "The file to delete is not in the workspace. Check the name, or list the files first.";
     if (code == "E077") return "Close anything that is using the file, check its permissions, then try again.";
     if (code == "E078") return "Write two complete conditions, for example: if 'score' is 10 and 'lives' is 3 then";
+    if (code == "E079") return "E++ uses words for maths. Remove or replace this character.";
+    if (code == "E080") return "Remove the invisible NUL character (it usually arrives from a binary file).";
+    if (code == "E081") return "Write numbers as digits, for example 42 or 3.5.";
+    if (code == "E082") return "Keep words to 256 characters or fewer.";
+    if (code == "E083") return "E++ notes do not use // or #. Use: note [Your note]";
+    if (code == "E084") return "E++ understands the escapes for a new line, a tab, a double quote and a backslash inside double quotes.";
+    if (code == "E085") return "Split the program into smaller files, or move long data into a library.";
+    if (code == "E086") return "Unterminated notes are general program errors and use E064.";
+    if (code == "E087") return "Finish the value before the line or the program ends.";
+    if (code == "E088") return "Write notes like this: note [Your note]";
     if (code == "W001") return "Remove the quotes if you wanted the maths: say 1 plus 1";
     if (code == "W002") return "Use double quotes for text and single quotes for variables.";
     if (code == "W003") return "Remove the library line, or use one of its features.";

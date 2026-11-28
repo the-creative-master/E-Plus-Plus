@@ -27,7 +27,7 @@ for (const [source, code, line] of [
   ['say', 'E003', 1],
   ['otherwise say "bad"', 'E022', 1],
   ['note [unclosed', 'E015', 1],
-  ['say "ok" // not a note', 'F011', 1],
+  ['say "ok" // not a note', 'E083', 1],
   ['repeat 0 times\n  if 1 is 1 then:\n    say "x"\nend repeat', 'E019', 4],
   ['if 1 is 2 then say hello world', 'E001', 1],
   ['if 1 is 2 then let name be 1', 'E030', 1],

@@ -80,7 +80,7 @@ private:
     std::shared_ptr<Stmt> parse_clear_statement();
 
     // Expression parsers
-    // Release 1.5a2 — a condition is a chain of and/or/not around the
+    // Release 1.5b1 — a condition is a chain of and/or/not around the
     // ordinary comparison expressions. Only condition sites call these.
     std::shared_ptr<Expr> parse_condition();
     std::shared_ptr<Expr> parse_condition_or();

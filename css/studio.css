@@ -1058,3 +1058,31 @@ html.terminal-mode #gamePane {
 html.terminal-mode #drawPane canvas,
 html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 28px); }
 @media (prefers-reduced-motion: reduce) { html.terminal-mode .terminal-mode-input { scroll-behavior: auto; } }
+
+/* ------------------------------------------------------------------
+ * Release 1.5b1 — custom library creator
+ * ------------------------------------------------------------------ */
+.creator-heading { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+.creator-heading .head-sub { color: var(--text-dim, #8b95a5); font-weight: 400; }
+.creator-card { border-style: dashed; }
+.custom-library-list { display: flex; flex-direction: column; gap: 8px; }
+.custom-library-card { border-left: 3px solid var(--accent, #6ee7b7); }
+
+.library-form { display: flex; flex-direction: column; gap: 10px; min-width: min(680px, 92vw); }
+.library-grid { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
+.library-wide { display: block; }
+.library-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim, #8b95a5); }
+.library-form input[type="text"], .library-form textarea, .library-form select {
+  font: inherit; text-transform: none; letter-spacing: normal;
+  background: var(--bg-input, #11151c); color: var(--text, #e6e9ef);
+  border: 1px solid var(--border, #2a3240); border-radius: 6px; padding: 7px 9px;
+}
+.library-form textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; resize: vertical; }
+.library-features-head { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.library-features { display: flex; flex-direction: column; gap: 10px; max-height: 40vh; overflow: auto; padding-right: 2px; }
+.library-feature { border: 1px solid var(--border, #2a3240); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.library-feature-top { display: grid; grid-template-columns: 1fr 120px auto; gap: 6px; }
+.library-status { min-height: 18px; font-size: 13px; }
+.library-status-ok { color: var(--accent, #6ee7b7); }
+.library-status-error { color: #f87171; }
+.dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-E++ (E-Plus-Plus) 1.5a2 Lexer and Subsystem
+E++ (E-Plus-Plus) 1.5b1 Lexer and Subsystem
 Written in Python for direct execution and runtime integration.
 
 This module is the Python engine's front door: epp.py imports the lexer,
@@ -31,7 +31,7 @@ import html
 from enum import Enum, auto
 from typing import List, Optional, Tuple, Dict, Any
 
-EPP_LEXER_VERSION = "1.5a2"
+EPP_LEXER_VERSION = "1.5b1"
 
 # ==========================================
 # Release 1.2 project files
@@ -615,7 +615,7 @@ class Lexer:
             if c == "/" and self.peek_next() == "/":
                 cur_line = self.get_source_line(start_line)
                 raise EppDiagnosticError(
-                    code="F011",
+                    code="E083",
                     name="Comment Characters Are Not E++",
                     filename=self.filename,
                     line=start_line,
@@ -627,7 +627,7 @@ class Lexer:
             if c == "#":
                 cur_line = self.get_source_line(start_line)
                 raise EppDiagnosticError(
-                    code="F011",
+                    code="E083",
                     name="Comment Characters Are Not E++",
                     filename=self.filename,
                     line=start_line,
@@ -712,7 +712,7 @@ class Lexer:
             unknown_char = self.advance()
             cur_line = self.get_source_line(start_line)
             raise EppDiagnosticError(
-                code="F003",
+                code="E079",
                 name="Unrecognised Character",
                 filename=self.filename,
                 line=start_line,
@@ -744,7 +744,7 @@ class Lexer:
         if self.peek() != "[":
             cur_line = self.get_source_line(start_line)
             raise EppDiagnosticError(
-                code="F008",
+                code="E088",
                 name="Note Without Brackets",
                 filename=self.filename,
                 line=start_line,
@@ -851,8 +851,8 @@ class Lexer:
             if c == "\n":
                 cur_line = self.get_source_line(start_line)
                 raise EppDiagnosticError(
-                    code="F004",
-                    name="Unterminated String",
+                    code="E005",
+                    name="Unterminated Double Quote",
                     filename=self.filename,
                     line=start_line,
                     col=start_col,
@@ -877,8 +877,8 @@ class Lexer:
         if self.is_at_end():
             cur_line = self.get_source_line(start_line)
             raise EppDiagnosticError(
-                code="F004",
-                name="Unterminated String",
+                code="E005",
+                name="Unterminated Double Quote",
                 filename=self.filename,
                 line=start_line,
                 col=start_col,
@@ -899,8 +899,8 @@ class Lexer:
             if c == "\n":
                 cur_line = self.get_source_line(start_line)
                 raise EppDiagnosticError(
-                    code="F005",
-                    name="Unterminated Variable Name",
+                    code="E006",
+                    name="Unterminated Single Quote",
                     filename=self.filename,
                     line=start_line,
                     col=start_col,
@@ -913,8 +913,8 @@ class Lexer:
         if self.is_at_end():
             cur_line = self.get_source_line(start_line)
             raise EppDiagnosticError(
-                code="F005",
-                name="Unterminated Variable Name",
+                code="E006",
+                name="Unterminated Single Quote",
                 filename=self.filename,
                 line=start_line,
                 col=start_col,
@@ -926,7 +926,7 @@ class Lexer:
         self.advance() # closing '
         var_name = "".join(text)
         if not var_name.strip():
-            raise EppDiagnosticError(code="F006", name="Empty Variable Reference", filename=self.filename,
+            raise EppDiagnosticError(code="E007", name="Empty Variable Name", filename=self.filename,
                                      line=start_line, col=start_col, source_line=self.get_source_line(start_line),
                                      reason="A variable name cannot be empty.", help_msg="Put a name between the single quotes.")
         return Token(TokenType.VARIABLE, f"'{var_name}'", start_line, start_col, string_value=var_name)
@@ -1185,7 +1185,7 @@ def _parse_options(argv: List[str]) -> Tuple[str, List[str], Dict[str, Any]]:
     return command, positionals, options
 
 
-_USAGE = """E++ 1.5a2 lexer tool
+_USAGE = """E++ 1.5b1 lexer tool
 
 Usage:
   python3 lexer.py FILE.enpp                 print the tokens (legacy form)
@@ -1206,7 +1206,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     """Runs the lexer tool; returns a process exit code."""
     args = list(sys.argv[1:] if argv is None else argv)
     if not args:
-        print("E++ 1.5a2 Lexer module loaded.")
+        print("E++ 1.5b1 Lexer module loaded.")
         return 0
     try:
         command, positionals, options = _parse_options(args)
@@ -1287,7 +1287,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # tokens / check / stats / highlight, plus the legacy bare-file form.
     if not positionals:
-        print("E++ 1.5a2 Lexer module loaded.")
+        print("E++ 1.5b1 Lexer module loaded.")
         return 0
     path = positionals[0]
     try:

@@ -277,7 +277,7 @@
           check: { output: ['Big!', 'Really big!'] }
         },
         {
-          // Release 1.5a2 — the first card that joins two conditions.
+          // Release 1.5b1 — the first card that joins two conditions.
           id: 'and-or-not',
           title: 'Two things at once',
           goal: 'Print exactly: Play on!',

@@ -3,7 +3,7 @@
  * checks catch malformed code even in an if branch which never executes.
  *
  * Release 1.4: the codes here are the 1.4 catalogue codes (E001-E075,
- * F011), not the retired 1.3 numbers. validate(source, filename) still throws
+ * E083), not the retired 1.3 numbers. validate(source, filename) still throws
  * the first problem it finds; validate(source, filename, { warnings: true })
  * also returns the W001-W006 hints for code that is odd but legal.
  */
@@ -22,6 +22,9 @@
       throw problem(code, name, reason, help, filename, n + 1, col || 1, lines[n]);
     }
     function checkValue(value, n, column) {
+      // A value that is one of the program's own words is checked by the
+      // library that defines it.
+      if (customValueOf(value)) return;
       // Mask literals and recognised English operator/library phrases. What
       // remains must not contain identifiers: text needs double quotes and a
       // variable needs single quotes, including in branches that never run.
@@ -61,10 +64,55 @@
           'Put text in double quotes, or use single quotes for a variable.', n, column + match.index);
       }
     }
+    /**
+     * Release 1.5b1 — the words a custom library teaches.
+     *
+     * A pre-flight check runs before anything is executed, so it has to know
+     * the program's own words too, or a saved library would look like a typo.
+     * Only features of libraries the program has already added count, exactly
+     * as `add library` works for the built-ins.
+     */
+    // `validate` is given the whole program, so only the libraries this
+    // program adds take part — a saved library nobody added is still a typo.
+    var addedCustom = {};
+    if (EPP.Libraries && EPP.Libraries.custom) {
+      var declared = {};
+      source.replace(/^\s*add\s+(?:the\s+)?["']?([A-Za-z][A-Za-z ]*?)["']?\s+librar(?:y|ies)?\s*$/gim,
+        function (line, name) { declared[String(name).trim().toLowerCase()] = true; return line; });
+      source.replace(/^\s*add\s+librar(?:y|ies)\s+["']?([A-Za-z][A-Za-z ]*?)["']?\s*$/gim,
+        function (line, name) { declared[String(name).trim().toLowerCase()] = true; return line; });
+      EPP.Libraries.custom().forEach(function (library) {
+        if (!declared[String(library.name).toLowerCase()]) return;
+        (library.unlocks || []).forEach(function (unlock) {
+          addedCustom[String(unlock.feature || '').toLowerCase()] = unlock.kind || 'function';
+        });
+      });
+    }
+    /** The custom feature that supplies a whole value, if one does. */
+    function customValueOf(text) {
+      var found = startsWithCustom(text);
+      if (!found) return null;
+      var kind = addedCustom[found];
+      return kind === 'value' || kind === 'function' ? found : null;
+    }
+    function startsWithCustom(text) {
+      var lower = String(text || '').trim().toLowerCase();
+      if (!lower) return null;
+      var found = null;
+      Object.keys(addedCustom).forEach(function (feature) {
+        if (lower === feature || (lower.indexOf(feature) === 0 && /[\s,]/.test(lower.charAt(feature.length)))) {
+          if (!found || feature.length > found.length) found = feature;
+        }
+      });
+      return found;
+    }
     function checkStatement(statement, n, offset) {
       var trimmed = statement.trim();
       if (!trimmed) return;
       var column = offset + statement.indexOf(trimmed) + 1;
+      // A custom feature is a whole statement of its own: its body is checked
+      // by the library, not word by word here.
+      if (startsWithCustom(trimmed)) return;
       if (!starters.test(trimmed) && !/^'[^']+'\s+move\b/i.test(trimmed)) {
         fail('E015', 'Unknown Statement', 'E++ does not recognize this statement.',
           'Start with a command such as say, let, or if.', n, column);
@@ -151,7 +199,9 @@
         'Add the closing ' + (quote === '"' ? 'double' : 'single') + ' quote on this line.', n, start + 1);
       var commentAt = mask.indexOf('//');
       if (commentAt < 0) commentAt = mask.indexOf('#');
-      if (commentAt >= 0) fail('F011', 'Comment Characters Are Not E++', 'E++ notes do not use // or #.', 'Use: note [Your note]', n, commentAt + 1);
+      // 1.5b1 — // and # are a mistake in the program, so this is E083, the
+      // same code the lexer reports. F is only for the engine breaking.
+      if (commentAt >= 0) fail('E083', 'Comment Characters Are Not E++', 'E++ notes do not use // or #.', 'Use: note [Your note]', n, commentAt + 1);
       if (/^(?:run\s+)?(?:the\s+)?python\s+code\s*:\s*$/i.test(text)) { inPython = true; previousInlineIf = false; continue; }
       checkStatement(raw, n, 0);
       var end = text.match(/^end\s+(if|repeat|while|forever|the\s+game)\s*$/i);

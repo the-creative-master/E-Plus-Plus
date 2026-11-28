@@ -1,4 +1,4 @@
-# E++ 1.5a2
+# E++ 1.5b1
 
 E++ is a small, English-like programming language with a browser Studio, a C++ command-line engine and a Python runner. Write text in double quotes, variables in single quotes, and maths as numbers and words.
 
@@ -8,19 +8,42 @@ say "Hello, ", 'name'
 say 2 plus 3 times 4
 ```
 
-## What’s new in 1.5a2
+## What’s new in 1.5b1
 
-E++ 1.5a2 is the release where a condition learns to say **two things at once**.
+1.5b1 is the release where **E++ learns new words you write yourself**, and where
+an error code finally means what it says.
 
-* **`and`** — `if 'score' is at least 10 and 'lives' is greater than 0 then say "Play on!"`. Both halves have to be true.
-* **`or`** — `if 'day' is "Saturday" or 'day' is "Sunday" then say "Weekend!"`. Either half is enough.
-* **`not`** — `if not 'ready' then say "Not yet"` turns one condition around.
-* **Brackets group a whole condition** — `if ('score' is 10 or 'score' is 12) and 'lives' is 3 then ...` when that reads better. Without brackets, `and` binds tighter than `or`.
-* **Every branch and loop condition reads them** — `if`, `while`, `repeat until`, `wait until` and `wait at most ... until` all join in, in the Studio, the JavaScript core, `epp.py` and the native `epp` engine. No library is needed; `and`, `or` and `not` are words the lexers already know.
-* **Short-circuiting** — a false `and` and a true `or` stop before reading the other half, so a variable you have not defined there cannot trip the program.
-* **One new error** — `E078` "Dangling Condition" catches `if 'score' is 10 and then say "Play"` with a plain-English fix. The catalogue is now 104 codes: 78 E, 6 W, 5 Z and 15 F.
+* **Write your own library** — the Studio's **Library Creator** takes a name and
+  a few features, and each feature is a small E++ body. Save it and
+  `add library "Dice"` starts working:
 
-Everything from 1.5a1 is still here: `wait until`, `wait at most`, `delete the file`, `repeat until`, comparisons that read the way people speak, and booleans that print as `True` and `False`.
+  ```text
+  add library "Dice"
+  roll a die
+  say flip a coin as words
+  ```
+
+* **`.cenppl` and `.lepp`** — a `.cenppl` is an `.enppl` that carries the
+  definition of the library it uses, so one file is a complete, readable
+  project. A `.lepp` is that library sealed with the same audited container as
+  a saved project, so it can be shared without its source showing.
+* **`libraries/` is the only place a library is found** — drop a `.lepp` in the
+  `libraries` folder of `E++.zip` and `add library "Name"` finds it. A `.lepp`
+  anywhere else is ignored on purpose: a library that sits next to a program
+  could arrive with the program.
+* **`offline.html`** — the whole Studio in one file. No server, no `js/`, no
+  `css/`, no fetch: open it from a USB stick or an air-gapped machine and it
+  runs, custom libraries included.
+* **F codes mean the engine broke, not you** — `F001`-`F015` are now *runtime
+  faults*: a custom runtime that will not load, memory exhaustion, a failed
+  native bridge. Every mistake in your own program is an E code, including the
+  lexical ones that used to be F: an unterminated string is `E005`, an unknown
+  character `E079`, a broken escape `E084`. The catalogue is now 114 codes:
+  88 E, 6 W, 5 Z and 15 F.
+
+Everything from 1.5a2 is still here: `and`, `or` and `not` in conditions,
+`wait until`, `delete the file`, `repeat until`, and booleans that print as
+`True` and `False`.
 
 ## Start the Studio
 
@@ -113,6 +136,44 @@ if ('score' is 10 or 'score' is 12) and 'lives' is 3 then say "Grouped"
 ```
 
 Loops and waits read them too: `while 'n' is less than 5 and 'go' is true do`, `repeat until 'n' is 10 or 'stop' is true`, and `wait until 'ready' is true and 'count' is at least 3`. A connector with no condition after it is `E078`.
+
+### 5b. Write a library (new in 1.5b1)
+
+Open **Libraries → Library Creator**, name it, and give it features. Each feature is the words you want to type plus a small E++ body:
+
+```text
+note [@cenppl 1 name="Dice" version="1.0"]
+note [@cenppl uses Random]
+note [@cenppl feature "roll a die" kind=statement]
+
+feature "roll a die":
+let 'die' be a random number between 1 and 6
+say "You rolled ", 'die'
+end feature
+```
+
+Save it and the words work in that project straight away:
+
+```text
+add library "Dice"
+roll a die
+```
+
+**Saving** writes a `.cenppl` (readable, and a complete project on its own) and seals the same bytes into a `.lepp` with the key kept in this browser. **Download .cenppl** gives you the readable file; `python3 libraries.py seal Dice.cenppl` (or `npm run library -- seal Dice.cenppl`) gives you a shareable `.lepp` and prints its key.
+
+To use a `.lepp` in `E++.zip`, put it in the `libraries` folder:
+
+```text
+E++.zip/
+  libraries/
+    Dice.lepp
+```
+
+Then `add library "Dice"` finds it. Anywhere else in the archive it is ignored — a library is meant to be installed on purpose, not shipped beside a program.
+
+### 5c. The offline Studio (new in 1.5b1)
+
+`offline.html` is the whole Studio in one file: styles, scripts and the example libraries are inlined, so it needs no server and makes no requests. Open it from anywhere — a USB stick, a locked-down machine, a `file://` path — and the editor, the run button, the tutorials and the Library Creator all work.
 
 ### 6. Draw an animated square (full Studio)
 

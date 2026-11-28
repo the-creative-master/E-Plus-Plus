@@ -13,12 +13,16 @@
  * and column so the parser, error reporter and syntax highlighter can all
  * point back at the original text.
  *
- * ERROR POLICY (1.4). The lexer owns the fifteen fatal codes F001-F015.
- * A fatal error means the lexer cannot produce a trustworthy token stream, so
- * nothing is handed to the parser: the program never starts. Everything the
- * lexer merely *notices* - a variable name that looks like text, a string that
- * is really an equation - is a warning (W001-W005): it is collected in
- * `lexer.warnings` and the program still runs.
+ * ERROR POLICY (1.5b1). A mistake in the program is always an E code, even
+ * when the lexer is the one that spots it: an unterminated string is E005, an
+ * unknown character E079, a broken escape E084, a program that is too large
+ * E085. Nothing is handed to the parser, so the program never starts, but the
+ * code still says "this is in your program". The F family (F001-F015) is only
+ * for the engine breaking - a custom runtime that will not load, memory
+ * exhaustion, a failed native bridge - and the lexer never raises one.
+ * Everything the lexer merely *notices* - a variable name that looks like
+ * text, a string that is really an equation - is a warning (W001-W005): it is
+ * collected in `lexer.warnings` and the program still runs.
  */
 (function (global) {
   'use strict';
@@ -42,17 +46,17 @@
     EOF: 'EOF'
   };
 
-  // F002: the lexer refuses programs larger than this (4 MB of source).
+  // E085: the lexer refuses programs larger than this (4 MB of source).
   var MAX_SOURCE_LENGTH = 4 * 1024 * 1024;
-  // F012: no E++ word is longer than this.
+  // E082: no E++ word is longer than this.
   var MAX_WORD_LENGTH = 256;
-  // F010: a number is at most this many digits.
+  // E081: a number is at most this many digits.
   var MAX_NUMBER_LENGTH = 40;
 
   var ESCAPES = { n: 1, t: 1, r: 1, '"': 1, '\\': 1 };
 
   function Lexer(source, options) {
-    // F001: the lexer needs text. `null` and `undefined` are empty programs;
+    // E085: the lexer needs text. `null` and `undefined` are empty programs;
     // anything else that is not a string (a number, an object, a list) is a
     // caller mistake and cannot be tokenized meaningfully.
     var valid = source === undefined || source === null || typeof source === 'string';
@@ -79,20 +83,24 @@
     return record;
   };
 
-  /** Build a fatal F001-F015 error. The caller throws it. */
-  Lexer.prototype.fatal = function (code, message, line, column, hint) {
-    return Errors.fatal(code, message, line, column, hint, {
+  /**
+   * Build a lexical E error. The caller throws it. (1.5b1: lexical mistakes
+   * are E codes; the F family is reserved for runtime faults, so this is no
+   * longer named `fatal`.)
+   */
+  Lexer.prototype.error = function (code, message, line, column, hint) {
+    return Errors.error(code, message, line, column, hint, {
       filename: this.filename, sourceLine: this.sourceLine(line)
     });
   };
 
   Lexer.prototype.tokenize = function () {
     if (this.sourceInvalid) {
-      throw this.fatal('F001', 'The lexer was given something that is not E++ program text.',
+      throw this.error('E085', 'The lexer was given something that is not E++ program text.',
         1, 1, 'Pass the program as text (a string) to the lexer.');
     }
     if (this.source.length > MAX_SOURCE_LENGTH) {
-      throw this.fatal('F002', 'This program is larger than the 4 MB the lexer will read.',
+      throw this.error('E085', 'This program is larger than the 4 MB the lexer will read.',
         1, 1, 'Split the program into smaller files.');
     }
 
@@ -102,7 +110,7 @@
 
       // F009: a NUL byte means this is not a text program.
       if (ch === '\u0000') {
-        throw this.fatal('F009', 'This line contains a NUL character (code 0), which is not part of an E++ program.',
+        throw this.error('E080', 'This line contains a NUL character (code 0), which is not part of an E++ program.',
           this.line, this.column, 'Remove the invisible NUL character (it usually arrives from a binary file).');
       }
 
@@ -115,11 +123,11 @@
       // so the lexer stops here rather than silently dropping the rest of
       // the line (which would hide code the author meant to run).
       if (ch === '#') {
-        throw this.fatal('F011', 'E++ does not use # comments. Use note [text].',
+        throw this.error('E083', 'E++ does not use # comments. Use note [text].',
           this.line, this.column, 'Replace it with: note [Your note]');
       }
       if (ch === '/' && src[this.index + 1] === '/') {
-        throw this.fatal('F011', 'E++ does not use // comments. Use note [text].',
+        throw this.error('E083', 'E++ does not use // comments. Use note [text].',
           this.line, this.column, 'Replace it with: note [Your note]');
       }
 
@@ -154,7 +162,7 @@
 
       // F003: a character the lexer cannot make sense of. Passing it on as a
       // word would only move the confusion into the parser.
-      throw this.fatal('F003', 'Unexpected character "' + ch + '" at column ' + this.column + '.',
+      throw this.error('E079', 'Unexpected character "' + ch + '" at column ' + this.column + '.',
         this.line, this.column,
         'E++ uses words for operators (plus, minus, times...). Remove or replace this character.');
     }
@@ -171,7 +179,7 @@
     this.advance('note');
     while (this.index < src.length && (src[this.index] === ' ' || src[this.index] === '\t')) this.advance(src[this.index]);
     if (src[this.index] !== '[') {
-      throw this.fatal('F008', 'Notes must use square brackets: note [Your note]', line, column,
+      throw this.error('E088', 'Notes must use square brackets: note [Your note]', line, column,
         'Write notes like this: note [Your note]');
     }
     this.advance('[');
@@ -229,7 +237,7 @@
         // F014: only the five documented escapes exist. Anything else used to
         // be dropped silently, which hid typos inside file names and notes.
         if (!ESCAPES[next]) {
-          throw this.fatal('F014', 'The escape sequence "\\' + next + '" inside a double-quoted string is not one E++ understands.',
+          throw this.error('E084', 'The escape sequence "\\' + next + '" inside a double-quoted string is not one E++ understands.',
             this.line, this.column,
             'E++ understands the escapes for a new line, a tab, a double quote and a backslash inside double quotes.');
         }
@@ -246,7 +254,7 @@
     if (!closed) {
       // F004 must keep saying "never ends": the editor, the Studio and the
       // command line all recognise that phrase.
-      throw this.fatal('F004', 'This string never ends. A closing " is missing.',
+      throw this.error('E005', 'This string never ends. A closing " is missing.',
         startLine, startColumn, 'Close the string, for example: say "Hello".');
     }
     this.tokens.push({
@@ -269,11 +277,11 @@
       this.advance(ch);
     }
     if (!closed) {
-      throw this.fatal('F005', "This variable reference never ends. A closing ' is missing.",
+      throw this.error('E006', "This variable reference never ends. A closing ' is missing.",
         startLine, startColumn, "Close it, for example: say 'name'.");
     }
     if (!value.trim()) {
-      throw this.fatal('F006', "Empty variable reference ''.",
+      throw this.error('E007', "Empty variable reference ''.",
         startLine, startColumn, 'Put a variable name between the single quotes.');
     }
     // W002: a name in double quotes is text, so single quotes here read as an
@@ -292,7 +300,7 @@
     var rest = this.source.slice(this.index);
     var match = /^[0-9]*\.?[0-9]+/.exec(rest);
     if (!match) {
-      throw this.fatal('F010', 'This is not a number E++ can read.',
+      throw this.error('E081', 'This is not a number E++ can read.',
         this.line, this.column, 'Write numbers as digits, for example 42 or 3.5.');
     }
     var raw = match[0];
@@ -300,11 +308,11 @@
     // a number; both are fatal rather than a token the parser would misread.
     var after = rest.slice(raw.length);
     if (/^\.[0-9]/.test(after)) {
-      throw this.fatal('F010', 'This number has more than one decimal point: "' + raw + '.',
+      throw this.error('E081', 'This number has more than one decimal point: "' + raw + '.',
         this.line, this.column, 'Write it as 2.5, not 2.5.5.');
     }
     if (raw.replace('.', '').length > MAX_NUMBER_LENGTH) {
-      throw this.fatal('F010', 'This number has too many digits to be a number E++ can store.',
+      throw this.error('E081', 'This number has too many digits to be a number E++ can store.',
         this.line, this.column, 'Write numbers as digits, for example 42 or 3.5.');
     }
     this.push(TokenType.NUMBER, raw, raw);
@@ -322,27 +330,27 @@
     }
     var match = /^[A-Za-z_][A-Za-z0-9_-]*/.exec(rest);
     if (!match) {
-      throw this.fatal('F003', 'Unexpected character "' + rest.charAt(0) + '".',
+      throw this.error('E079', 'Unexpected character "' + rest.charAt(0) + '".',
         this.line, this.column,
         'E++ uses words for maths. Remove or replace this character.');
     }
     var raw = match[0];
     if (raw.length > MAX_WORD_LENGTH) {
-      throw this.fatal('F012', 'This word is longer than the ' + MAX_WORD_LENGTH + ' characters a word may have.',
+      throw this.error('E082', 'This word is longer than the ' + MAX_WORD_LENGTH + ' characters a word may have.',
         this.line, this.column, 'Keep words to 256 characters or fewer.');
     }
     this.push(TokenType.WORD, raw, raw);
     this.advance(raw);
   };
 
-  /** True when `thing` is one of the five fatal lexer codes. */
+  /** True for the runtime-fault family (F001-F015), never a lexical mistake. */
   Lexer.isFatalCode = function (code) {
     return Errors.isFatalCode(code);
   };
 
   /*
    * `Lexer.tokenize(source)` returns the token array, like it always has.
-   * A fatal F001-F015 error is still thrown, and the warnings the lexer
+   * A lexical E error is still thrown, and the warnings the lexer
    * noticed are attached to the returned array (`tokens.warnings`) so code
    * that only wants tokens needs no extra wiring.
    */
@@ -355,7 +363,7 @@
 
   /**
    * Tokenize and hand back both the tokens and the warnings the lexer noticed.
-   * A fatal error still throws, so a caller that only wants to highlight code
+   * A lexical error still throws, so a caller that only wants to highlight code
    * can keep using tokenize() and its own try/catch.
    */
   Lexer.analyse = function (source, options) {

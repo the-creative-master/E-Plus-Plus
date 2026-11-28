@@ -6,7 +6,7 @@ OBJS = $(SRCS:.cpp=.o)
 DEPS = $(OBJS:.o=.d)
 TARGET = epp
 
-.PHONY: all clean test zip wasm-lexer windows
+.PHONY: all clean test zip wasm-lexer windows offline libraries
 
 all: $(TARGET)
 
@@ -24,11 +24,19 @@ clean:
 zip: $(TARGET)
 	@node tools/build-zip.mjs
 
+# Release 1.5b1 — the self-contained Studio (one file, no requests) and the
+# example library the release ships.
+offline:
+	@node tools/build-offline-studio.mjs
+
+libraries:
+	@python3 libraries.py check libraries/Dice.cenppl
+
 # Requires Zig with the WASI target. Override with ZIG=/path/to/zig.
 wasm-lexer:
 	@node tools/build-lexer-wasm.mjs
 
-# 1.5a2 — the optional epp.exe for Windows. Zig cross-compiles a static
+# 1.5b1 — the optional epp.exe for Windows. Zig cross-compiles a static
 # 64-bit console binary, so no Windows machine is needed to build it.
 # Override with ZIG=/path/to/zig (or use the ziglang wheel on any platform).
 windows:

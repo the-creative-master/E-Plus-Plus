@@ -307,6 +307,54 @@
 
     isKnown: function (name) { return canonical(name) !== null; },
 
+    /**
+     * Release 1.5b1 — a custom library, defined in a .cenppl/.lepp file.
+     * It goes into the same registry as the built-in ones so `add library`
+     * finds it, the parser gates its features, and W003 can name it.
+     */
+    defineCustom: function (definition) {
+      var name = String((definition && definition.name) || '').trim();
+      if (!name) throw new Error('A custom library needs a name.');
+      var existing = canonical(name);
+      if (existing) {
+        // A built-in library wins, always. Shadowing one would let a shared
+        // file quietly change what `add library "Math"` does.
+        if (!REGISTRY[existing].custom) return REGISTRY[existing];
+      }
+      var aliases = [name.toLowerCase()].concat((definition.aliases || []).map(function (alias) {
+        return String(alias).toLowerCase();
+      }));
+      REGISTRY[name] = {
+        name: name,
+        aliases: aliases,
+        description: definition.description || '',
+        unlocks: (definition.unlocks || []).map(function (unlock) {
+          return { feature: String(unlock.feature || '').toLowerCase(), kind: unlock.kind || 'function' };
+        }),
+        example: definition.example || '',
+        custom: true,
+        source: definition.source || 'cenppl',
+        version: definition.version || '1.0',
+        // The built-in libraries this one's bodies call, from its `uses` line.
+        uses: (definition.uses || []).slice()
+      };
+      return REGISTRY[name];
+    },
+
+    /** Forget every custom library (used when a .cenppl is closed). */
+    clearCustom: function () {
+      Object.keys(REGISTRY).forEach(function (key) {
+        if (REGISTRY[key].custom) delete REGISTRY[key];
+      });
+    },
+
+    /** Every custom library currently registered. */
+    custom: function () {
+      return Object.keys(REGISTRY)
+        .filter(function (key) { return REGISTRY[key].custom; })
+        .map(function (key) { return REGISTRY[key]; });
+    },
+
     list: function () {
       return Object.keys(REGISTRY).map(function (key) { return REGISTRY[key]; });
     },

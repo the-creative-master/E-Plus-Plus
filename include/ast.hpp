@@ -59,7 +59,7 @@ enum class BinaryOp {
     GTE,
     LTE,
 
-    // Release 1.5a2 — conditions joined with and / or / not. LOGIC_NOT keeps
+    // Release 1.5b1 — conditions joined with and / or / not. LOGIC_NOT keeps
     // its single condition in `left` and leaves `right` null.
     LOGIC_AND,
     LOGIC_OR,

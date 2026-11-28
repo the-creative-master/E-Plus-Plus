@@ -19,8 +19,8 @@ def run(engine, source):
 
 errors = [
     ("fheneir", "E015"), ("say hello", "E001"), ("say hello world", "E001"),
-    ("say \"text\", hello", "E001"), ("say \"unclosed", "F004"),
-    ("say 'unclosed", "F005"), ("say ''", "F006"),
+    ("say \"text\", hello", "E001"), ("say \"unclosed", "E005"),
+    ("say 'unclosed", "E006"), ("say ''", "E007"),
     ("let \"name\" be 1", "E036"), ("let name be 1", "E030"),
     ("say", "E003"), ("say 1 plus", "E003"), ("say 'missing'", "E028"),
     ("say 1 divided by 0", "E066"), ("otherwise say \"no\"", "E022"),
