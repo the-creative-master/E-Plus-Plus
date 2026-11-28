@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "libraries": [
+    {
+      "name": "Dice",
+      "file": "Dice.lepp",
+      "sealed": true,
+      "description": "Dice for games: roll a die, roll two dice, and a coin flip, built on the Random library."
+    }
+  ]
+}

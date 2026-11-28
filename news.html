@@ -2,13 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>E++ News | 1.5a2</title>
+  <title>E++ News | 1.5b1</title>
   <link rel="stylesheet" href="css/news.css?v=1.4">
 </head>
 <body>
-  <header class="news-top"><a href="index.html" class="news-back">← <span>Back to Studio</span></a><span class="news-brand">E<span>++</span> <b>STUDIO / NEWS</b></span><span class="news-version">1.5a2 · RELEASE</span></header>
+  <header class="news-top"><a href="index.html" class="news-back">← <span>Back to Studio</span></a><span class="news-brand">E<span>++</span> <b>STUDIO / NEWS</b></span><span class="news-version">1.5b1 · RELEASE</span></header>
   <main class="news-main">
-    <section class="news-current" aria-label="E++ 1.5a2 release">
+    <section class="news-current" aria-label="E++ 1.5b1 release">
+      <div class="news-kicker"><span></span> RELEASE 1.5b1</div>
+      <h1>Your own<br><em>words.</em></h1>
+      <p class="news-intro">E++ 1.5b1 lets you write a library instead of only adding one. The Studio grows a <strong>Library Creator</strong>: give a library a name, give it a few features, write one small E++ body for each, and <code>add library "Dice"</code> starts working — in the Studio, the JavaScript core, <code>epp.py</code> and the native engine alike. A library saves as a readable <code>.cenppl</code> and travels as a sealed <code>.lepp</code>. And <code>F</code> codes finally mean what an F code should: the engine broke, not you.</p>
+      <div class="release-meta"><span>✦ &nbsp; RELEASE 1.5b1</span><span>FEATURE RELEASE</span></div>
+      <div class="news-grid">
+        <article><span class="article-number">01 / THE CREATOR</span><h2>A library in four rows.</h2><p>Name it, then one feature per row: the words you want to type, one of four kinds, and the E++ that runs. <code>roll a die</code> is a statement, <code>double it</code> is a function, and both are ordinary E++ — no new dialect, no compiler step.</p></article>
+        <article><span class="article-number">02 / .CENPPL AND .LEPP</span><h2>One file for the program, one for the library.</h2><p>A <code>.cenppl</code> is an <code>.enppl</code> that also carries the definition of the library it uses, so handing someone one file hands them a whole project. A <code>.lepp</code> is that library sealed with the same audited container as a saved project, and it never carries its key.</p></article>
+        <article><span class="article-number">03 / THE LIBRARIES FOLDER</span><h2>Installed on purpose.</h2><p><code>add library "Name"</code> looks in the <code>libraries</code> folder of <code>E++.zip</code> and nowhere else. A <code>.lepp</code> sitting next to a program could arrive with the program, so it is ignored — one folder is one install point. In the Studio, saved libraries live in this browser.</p></article>
+        <article><span class="article-number">04 / F MEANS BROKEN</span><h2>Your mistake is never an F.</h2><p><code>F001</code>–<code>F015</code> are runtime faults: a custom runtime that will not load, memory exhaustion, a failed native bridge. Every mistake in your own program is an <code>E</code> code, including the lexical ones that used to live in F. The catalogue is 114 codes: 88 E, 6 W, 5 Z, 15 F.</p></article>
+      </div>
+      <div class="news-bottom"><div><span class="article-number">THE WHOLE FEATURE</span><h2>Write it once. Use it anywhere.</h2><p>A library is the definition header, one fenced body per feature, then the program that uses it — one readable file, and a real project:</p></div><div class="news-figure-block"><pre class="news-code">note [@cenppl 1 name="Dice" version="1.0"]
+note [@cenppl uses Random]
+note [@cenppl feature "roll a die" kind=statement]
+
+feature "roll a die":
+let 'die' be a random number between 1 and 6
+say "You rolled ", 'die'
+end feature
+
+add library "Dice"
+roll a die</pre></div></div>
+      <div class="news-bottom"><div><span class="article-number">AND THE STUDIO IN ONE FILE</span><h2>offline.html.</h2><p>Styles, scripts and the example libraries are inlined into a single page that needs no server and makes no requests. Copy it to a USB stick, open it on an air-gapped machine, and the editor, the run button, the tutorials and the Library Creator all work. <code>E++.zip</code> ships it next to <code>index.html</code>. <code>E++.zip</code> now carries the <code>libraries</code> folder with a sealed Dice library too, so the example runs the moment you unzip it.</p></div><div class="news-figure-block"><pre class="news-code">E++.zip/
+  index.html
+  offline.html
+  libraries/
+    index.json
+    Dice.lepp
+    Dice.cenppl</pre></div></div>
+    </section>
+
+    <section class="news-archive" aria-label="E++ 1.5a2 previous release">
       <div class="news-kicker"><span></span> RELEASE 1.5a2</div>
       <h1>Two things<br><em>at once.</em></h1>
       <p class="news-intro">E++ 1.5a2 lets one condition say two things. Join any two conditions with <code>and</code> or <code>or</code>, turn one around with <code>not</code>, and group them with brackets. It is part of the language, so there is no library to add and nothing new to install — in the Studio, the JavaScript core, <code>epp.py</code> and the native engine alike.</p>

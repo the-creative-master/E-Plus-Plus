@@ -53,7 +53,14 @@ const ENTRIES = [
   'assets',
   'server.js',
   'index.html',
+  // Release 1.5b1 — the offline Studio travels with the zip, so an air-gapped
+  // machine can open it from the extracted folder with no server at all.
+  'offline.html',
+  // The custom libraries E++.zip searches by name. The folder is part of the
+  // bundle; a .lepp anywhere else in the zip is deliberately ignored.
+  'libraries',
   'lexer.py',
+  'libraries.py',
   'epp.py',
   'tests/cli-1.3.py',
   'tests/native-lexer.mjs',
@@ -316,6 +323,60 @@ function stampDistributionFlag() {
   log('stamped index.html as a E++.zip build');
 }
 
+/**
+ * Release 1.5b1 — the libraries a build actually carries.
+ *
+ * A library travels as a sealed .lepp (that is the file `add library "Name"`
+ * looks for) plus the readable .cenppl it was built from. The archive reports
+ * every one it ships, so a missing library is a failure, not a silent omission.
+ */
+function stampLibraryIndex() {
+  const folder = path.join(STAGE, 'libraries');
+  const libraries = [];
+  if (fs.existsSync(folder)) {
+    for (const name of fs.readdirSync(folder).sort()) {
+      const file = path.join(folder, name);
+      if (!fs.statSync(file).isFile()) continue;
+      const lowered = name.toLowerCase();
+      if (!lowered.endsWith('.lepp') && !lowered.endsWith('.cenppl')) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      const base = path.basename(name, path.extname(name));
+      // One library, one entry: a readable .cenppl and its sealed .lepp are
+      // the same library, and only the .lepp is what `add library` opens.
+      const existing = libraries.find((item) => item.name === base);
+      const label = /\[@cenppl[^\]]*description="((?:[^"\\]|\\.)*)"/.exec(text);
+      if (existing) {
+        if (lowered.endsWith('.lepp')) {
+          existing.file = name;
+          existing.sealed = true;
+        }
+        if (label) existing.description = label[1].replace(/\\"/g, '"');
+        continue;
+      }
+      const entry = { name: base, file: name, sealed: lowered.endsWith('.lepp') };
+      if (label) entry.description = label[1].replace(/\\"/g, '"');
+      libraries.push(entry);
+    }
+  }
+  fs.writeFileSync(path.join(folder, 'index.json'),
+    JSON.stringify({ format: 1, libraries }, null, 2) + '\n');
+  log('libraries/index.json lists ' + libraries.length + ' librar' + (libraries.length === 1 ? 'y' : 'ies'));
+  return libraries;
+}
+
+function verifyOfflineStudio() {
+  const page = path.join(STAGE, 'offline.html');
+  if (!fs.existsSync(page)) throw new Error('E++.zip is missing offline.html');
+  const html = fs.readFileSync(page, 'utf8');
+  if (!html.includes('window.EPP_OFFLINE_STUDIO')) {
+    throw new Error('offline.html is not stamped as the offline Studio');
+  }
+  if (/<script\s+src=/i.test(html) || /<link\s+rel="stylesheet"/i.test(html)) {
+    throw new Error('offline.html still loads assets from disk');
+  }
+  log('offline.html is self-contained');
+}
+
 function buildArchive() {
   fs.rmSync(ZIP, { force: true });
   fs.rmSync(ZIP_TWIN, { force: true });
@@ -351,6 +412,9 @@ function verifyArchive() {
     'src/wasm_lexer.cpp',
     'tests/native-lexer.mjs',
     'lexer.py',
+    'libraries.py',
+    'libraries/index.json',
+    'offline.html',
     'epp.py',
     'include/vault.hpp',
     'src/vault.cpp',
@@ -422,10 +486,12 @@ function verifyArchive() {
 }
 
 copyIntoStage();
+stampLibraryIndex();
 dropExamplesThatNeedMissingLibraries();
 stripDrawFromStandaloneCore();
 stripColorsFromDistribution();
 stampDistributionFlag();
+verifyOfflineStudio();
 buildArchive();
 verifyArchive();
 console.log('\nE++.zip is ready.');

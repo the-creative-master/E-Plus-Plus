@@ -4,9 +4,17 @@
       "id": "example-project-key",
       "project": "examples/10_saved_project.enpp",
       "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
-      "label": "E++ 1.5a2 saved project example",
+      "label": "E++ 1.5b1 saved project example",
       "fingerprint": "78c27f",
       "createdAt": "2026-11-13T00:00:00.000Z"
+    },
+    {
+      "id": "example-library-key",
+      "project": "library:Dice",
+      "key": "BNV8wgQZ3ZB+S8qkSVM+CUer39InL4YxZmxDyNTHWjU=",
+      "label": "E++ 1.5b1 Dice example library",
+      "fingerprint": "e6431c",
+      "createdAt": "2026-11-28T00:00:00.000Z"
     }
   ]
 }

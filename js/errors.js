@@ -3,14 +3,19 @@
  *
  * EVERY failure E++ reports is one of one hundred and four catalogued codes:
  *
- *   E001-E078   general errors      (syntax, values, variables, libraries,
+ *   E001-E088   general errors      (syntax, values, variables, libraries,
  *                                    files, projects and the other code they own)
  *   W001-W006   warnings            the program still runs; each warning says
  *                                   exactly what E++ did and how to silence it
  *   Z001-Z005   E++.zip only        features that live in the full E++ Studio
  *                                   download and are not in the standalone zip
- *   F001-F015   fatal lexer errors  the lexer physically cannot continue, so
- *                                   no syntax check, parser or program ever runs
+ *   F001-F015   runtime faults      something in the *engine* broke while it
+ *                                   was running the program: a custom runtime
+ *                                   could not load, allocation failed, a native
+ *                                   bridge failed, the sandbox was breached.
+ *                                   Release 1.5b1: a mistake in your *program*
+ *                                   is never F. An unterminated string is E005,
+ *                                   an unknown character is E079, and so on.
  *
  * A code always means the same thing in every engine (Studio, epp.py, the
  * native C++ engine and the standalone runtime), and `EPP.Errors.catalog()`
@@ -134,6 +139,20 @@
     // --- Compound conditions (Release 1.5a2) ---
     E078: ['Dangling Condition', 'Write a full condition on both sides of and or or, or after not. For example: if \'score\' is 10 and \'lives\' is 3 then'],
 
+    // --- Lexical mistakes (Release 1.5b1) ---
+    // These used to be F codes. They are mistakes in the *program*, so they are
+    // ordinary E errors: E++ stops, shows the line, and the program is fixable.
+    E079: ['Unrecognised Character', 'E++ uses words for maths. Remove or replace this character.'],
+    E080: ['Line Contains A Null Character', 'Remove the invisible NUL character (it usually arrives from a binary file).'],
+    E081: ['Unrecognised Number', 'Write numbers as digits, for example 42 or 3.5.'],
+    E082: ['Word Is Too Long', 'Keep words to 256 characters or fewer.'],
+    E083: ['Comment Characters Are Not E++', 'E++ notes do not use // or #. Use: note [Your note]'],
+    E084: ['Invalid Escape Sequence', 'E++ understands \\n, \\t, \\", \\\\ and \\r inside double quotes.'],
+    E085: ['The Program Is Too Large To Read', 'Split the program into smaller files, or move long data into a library.'],
+    E086: ['Reserved Lexer Code', 'Unterminated notes are general program errors and use E064.'],
+    E087: ['Unexpected End Of Input Inside A Value', 'Finish the value before the line or the program ends.'],
+    E088: ['Note Without Brackets', 'Write notes like this: note [Your note]'],
+
     // =========================== WARNINGS: W001-W006 ===========================
     W001: ['Text Looks Like An Equation', 'Remove the quotes if you wanted the maths: say 1 plus 1', { warning: 'keep' }],
     W002: ['Variable Name Looks Like Text', 'Use double quotes for text and single quotes for variables.', { warning: 'keep' }],
@@ -151,27 +170,31 @@
     Z004: ['ImprovedWait Is Not In E++.zip', 'In E++.zip use ImprovedWaitLite: add library "ImprovedWaitLite"'],
     Z005: ['JavaScript Runtime Is Not In E++.zip', 'Use the native engine or epp.py in E++.zip, or download the full Studio for the JavaScript runtime.'],
 
-    // ==================== FATAL LEXER ERRORS: F001-F015 ====================
-    F001: ['Lexer Received Invalid Input', 'Pass the program as text (a string) to the lexer.'],
-    F002: ['The Program Is Too Large To Lex', 'Split the program into smaller files.'],
-    F003: ['Unrecognised Character', 'E++ uses words for maths. Remove or replace this character.'],
-    F004: ['Unterminated String', 'Close the string, for example: say "Hello".'],
-    F005: ['Unterminated Variable Name', 'Close it, for example: say \'name\'.'],
-    F006: ['Empty Variable Reference', 'Put a variable name between the single quotes.'],
-    F007: ['Reserved Lexer Code', 'Unterminated notes are general program errors and use E064.'],
-    F008: ['Note Without Brackets', 'Write notes like this: note [Your note]'],
-    F009: ['Line Contains A Null Character', 'Remove the invisible NUL character (it usually arrives from a binary file).'],
-    F010: ['Unrecognised Number', 'Write numbers as digits, for example 42 or 3.5.'],
-    F011: ['Comment Characters Are Not E++', 'E++ notes do not use // or #. Use: note [Your note]'],
-    F012: ['Word Is Too Long', 'Keep words to 256 characters or fewer.'],
-    F013: ['Unexpected End Of Input Inside A Value', 'Finish the value before the line or the program ends.'],
-    F014: ['Invalid Escape Sequence', 'E++ understands \\n, \\t, \\", \\\\ and \\r inside double quotes.'],
-    F015: ['Lexer Could Not Build The Token Stream', 'This is a bug in E++: report it with the program that caused it.']
+    // ==================== RUNTIME FAULTS: F001-F015 ====================
+    // These are never mistakes in your program. They mean the *engine* could
+    // not do its job: a custom runtime would not load, memory ran out, a
+    // native function misbehaved, or a library payload was corrupt. If you see
+    // one of these while writing plain E++, that is a bug in E++ -- report it.
+    F001: ['Custom Runtime Could Not Load', 'Check the runtime name and that its file is in the libraries folder, then try again.'],
+    F002: ['Out Of Memory', 'Free some memory: run a shorter program, load fewer libraries, or close other tabs.'],
+    F003: ['Native Bridge Failed', 'The native engine stopped responding. Restart E++ and run the program again.'],
+    F004: ['Internal Invariant Broken', 'This is a bug in E++: report it with the program that caused it.'],
+    F005: ['Runtime Rejected The Program', 'The custom runtime refused this program. Check the runtime documentation for what it supports.'],
+    F006: ['Library Payload Corrupt', 'The library file is damaged. Rebuild it from its .cenppl source, or download it again.'],
+    F007: ['Runtime Timed Out', 'Give the runtime more time, or move the long work into smaller steps.'],
+    F008: ['Sandbox Breach Stopped', 'The program tried to leave the sandbox. Remove the file, network or system access it asked for.'],
+    F009: ['Runtime Crashed', 'The custom runtime crashed while running. Rebuild or replace the runtime, then try again.'],
+    F010: ['Unsupported Runtime Target', 'This runtime does not support this engine. Use a runtime built for the native engine or for epp.py.'],
+    F011: ['Runtime Version Mismatch', 'Rebuild the runtime with this release of E++, or install the release it was built for.'],
+    F012: ['Custom Runtime Ran Too Long', 'A custom runtime deliberately ended the program. Check its limits and try a smaller program.'],
+    F013: ['Runtime Refused The Output', 'A custom runtime produced output E++ cannot show. Check the runtime is returning text and numbers.'],
+    F014: ['Memory Limit Reached', 'Raise the memory limit for this runtime, or make the program use less memory.'],
+    F015: ['Lexer Runtime Unavailable', 'The compiled lexer could not start. Rebuild it with make, or reload the page.']
   };
 
   // The four families, in code order.
   var FAMILIES = [
-    { key: 'general', section: 'E', codes: range('E', 1, 78),
+    { key: 'general', section: 'E', codes: range('E', 1, 88),
       title: 'General errors',
       description: 'Problems with the program itself. E++ stops and shows the line.' },
     { key: 'warning', section: 'W', codes: range('W', 1, 6),
@@ -181,8 +204,8 @@
       title: 'E++.zip only',
       description: 'Features that live in the full E++ Studio download, not in E++.zip.' },
     { key: 'fatal', section: 'F', codes: range('F', 1, 15),
-      title: 'Fatal lexer errors',
-      description: 'The lexer cannot continue, so the program never runs.' }
+      title: 'Runtime faults',
+      description: 'Something in the engine broke: a custom runtime, memory or the native bridge. Never a mistake in your program.' }
   ];
 
   function range(section, first, last) {
@@ -345,12 +368,17 @@
     made.name = 'Warning';
     return made;
   }
+  /**
+   * A runtime fault (F001-F015): the engine, a custom runtime or a native
+   * bridge failed. Release 1.5b1 stopped using this family for lexical
+   * mistakes -- those are E079-E087 and stay fixable by editing the program.
+   */
   function fatal(code, message, line, column, hint, extra) {
     extra = extra || {};
     var known = new Code(code);
-    if (!extra.category) extra.category = 'Fatal Lexer Error: ' + known.name;
+    if (!extra.category) extra.category = 'Runtime Fault: ' + known.name;
     var made = new EppError(code, message, line, column, hint, extra);
-    made.name = 'Fatal Lexer Error';
+    made.name = 'Runtime Fault';
     return made;
   }
   function distribution(code, message, line, column, hint, extra) {
@@ -388,7 +416,7 @@
     return Sub;
   }
 
-  var LexError = makeSubclass('Fatal Lexer Error', 'F003');
+  var LexError = makeSubclass('Lexer Error', 'E079');
   var ParseError = makeSubclass('Syntax Error', 'E015');
   var RuntimeError = makeSubclass('Runtime Error', 'E011');
   var LibraryError = makeSubclass('Library Error', 'E042');

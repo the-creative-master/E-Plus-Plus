@@ -141,7 +141,7 @@ Value Interpreter::visitVariableExpr(VariableExpr* expr) {
 }
 
 Value Interpreter::visitBinaryExpr(BinaryExpr* expr) {
-    // Release 1.5a2 — and/or/not join whole conditions. The right side is
+    // Release 1.5b1 — and/or/not join whole conditions. The right side is
     // only evaluated when it can still change the answer, so an undefined
     // variable behind a false `and` never stops the program.
     if (expr->op == BinaryOp::LOGIC_NOT) {
@@ -238,7 +238,7 @@ Value Interpreter::visitBinaryExpr(BinaryExpr* expr) {
             }
             return Value::make_bool(left.to_string() <= right.to_string());
         }
-        // Release 1.5a2 — the three logic operators are handled (with
+        // Release 1.5b1 — the three logic operators are handled (with
         // short-circuiting) before `left` and `right` are evaluated above.
         case BinaryOp::LOGIC_AND:
         case BinaryOp::LOGIC_OR:

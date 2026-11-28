@@ -380,10 +380,140 @@
       case 'loopback': return this.parseLoopback();
       case 'check': return this.parseCheck();
       default:
+        // Release 1.5b1 — a custom library teaches E++ new statements. The
+        // words are matched against the libraries that have been added, so a
+        // program that never says `add library "Dice"` still gets E015.
+        var custom = this.parseCustomStatement(t);
+        if (custom) return custom;
         throw new ParseError('I do not understand the statement starting with "' + t.value + '".',
           t.line, t.column,
           'Statements start with Define, say, display, ask, if, Increase, Decrease, repeat, while, wait, python code or add library "..."', 'E015');
     }
+  };
+
+  /**
+   * Release 1.5b1 — expand a statement that belongs to a custom library.
+   *
+   * The parser reads the words of the call, finds the longest library feature
+   * that matches them (`roll a die`, `roll a die with N rolls`), and hands the
+   * rest of the line to the interpreter as an AST.CUSTOM_CALL. Returning null
+   * means "not a custom library word", so the caller keeps its own E015.
+   */
+  Parser.prototype.parseCustomStatement = function (first) {
+    var custom = EPP.CustomLibraries;
+    if (!custom || !EPP.Libraries || !EPP.Libraries.custom) return null;
+    var libraries = EPP.Libraries.custom();
+    if (!libraries.length) return null;
+
+    // Only libraries this program actually added can be called.
+    var added = libraries.filter(function (library) {
+      return this.loadedLibraries[library.name];
+    }, this);
+    if (!added.length) return null;
+
+    // Collect the words on this line until a value, a bracket or the end.
+    var words = [];
+    var offset = 0;
+    for (;;) {
+      var token = this.peek(offset);
+      if (!token || token.type !== 'WORD') break;
+      words.push(token.value.toLowerCase());
+      offset += 1;
+    }
+    if (!words.length) return null;
+
+    var chosen = null;
+    for (var w = words.length; w >= 1; w--) {
+      var phrase = words.slice(0, w).join(' ');
+      for (var i = 0; i < added.length; i++) {
+        var unlocks = added[i].unlocks || [];
+        for (var j = 0; j < unlocks.length; j++) {
+          var kind = (unlocks[j].kind || 'function').toLowerCase();
+          if (kind !== 'condition' && unlocks[j].feature === phrase) {
+            chosen = { library: added[i], feature: unlocks[j], words: w };
+            break;
+          }
+        }
+        if (chosen) break;
+      }
+      if (chosen) break;
+    }
+    if (!chosen) return null;
+
+    var start = this.current();
+    for (var k = 0; k < chosen.words; k++) this.advance();
+    var args = this.readCustomArguments();
+    this.usedFeatures.push(chosen.feature.feature);
+    return EPP.AST.CustomCall(chosen.library.name, chosen.feature.feature, args, start);
+  };
+
+  /**
+   * Release 1.5b1 — a custom library feature used as a value.
+   * Only `function` and `value` features can be read this way; the body sets
+   * 'result' and the interpreter hands that back.
+   */
+  Parser.prototype.parseCustomValue = function () {
+    var custom = EPP.CustomLibraries;
+    if (!custom || !EPP.Libraries || !EPP.Libraries.custom) return null;
+    var libraries = EPP.Libraries.custom().filter(function (library) {
+      return this.loadedLibraries[library.name];
+    }, this);
+    if (!libraries.length) return null;
+
+    var words = [];
+    for (var offset = 0; ; offset++) {
+      var token = this.peek(offset);
+      if (!token || token.type !== 'WORD') break;
+      words.push(token.value.toLowerCase());
+    }
+    for (var w = words.length; w >= 1; w--) {
+      var phrase = words.slice(0, w).join(' ');
+      for (var i = 0; i < libraries.length; i++) {
+        var unlocks = libraries[i].unlocks || [];
+        for (var j = 0; j < unlocks.length; j++) {
+          var kind = (unlocks[j].kind || 'function').toLowerCase();
+          if ((kind === 'function' || kind === 'value') && unlocks[j].feature === phrase) {
+            var start = this.current();
+            for (var k = 0; k < w; k++) this.advance();
+            var args = this.readCustomArguments();
+            this.usedFeatures.push(unlocks[j].feature);
+            return EPP.AST.CustomCall(libraries[i].name, unlocks[j].feature, args, start);
+          }
+        }
+      }
+    }
+    return null;
+  };
+
+  /**
+   * The arguments of a custom call, as expressions. Commas separate them and
+   * so does the word `with`; everything else is one expression. A call with no
+   * arguments (`roll a die`) gives [].
+   */
+  Parser.prototype.readCustomArguments = function () {
+    var args = [];
+    for (;;) {
+      var token = this.current();
+      if (!token || token.type === 'EOF' || this.isSeparator(token)) break;
+      if (token.type === 'COMMA') { this.advance(); continue; }
+      if (token.type === 'WORD' && token.value.toLowerCase() === 'with') {
+        this.advance();
+        continue;
+      }
+      // A quoted phrase that is not a value (a custom library word) ends the
+      // argument list: `shout "Hello" warmly` passes one argument.
+      args.push(this.parseExpression());
+      var next = this.current();
+      if (!next || next.type === 'EOF' || this.isSeparator(next) || next.type === 'COMMA' ||
+          (next.type === 'WORD' && next.value.toLowerCase() === 'with')) {
+        if (next && next.type === 'WORD' && next.value.toLowerCase() === 'with') continue;
+        break;
+      }
+      // Two values with nothing between them: stop rather than guess.
+      if (next.type === 'STRING' || next.type === 'NUMBER' || next.type === 'VARIABLE') break;
+      break;
+    }
+    return args;
   };
 
   Parser.prototype.parseAdd = function () {
@@ -1450,7 +1580,7 @@
 
   // ---------- conditions ----------
   /**
-   * Release 1.5a2 — an E++ condition can be a whole sentence:
+   * Release 1.5b1 — an E++ condition can be a whole sentence:
    *
    *   if 'score' is at least 10 and 'lives' is greater than 0 then ...
    *   if 'day' is "Saturday" or 'day' is "Sunday" then ...
@@ -1521,7 +1651,7 @@
   Parser.prototype.parseSimpleCondition = function () {
     var t0 = this.current();
 
-    // Release 1.5a2 — "not" in front of a condition turns it around. The
+    // Release 1.5b1 — "not" in front of a condition turns it around. The
     // standalone "not a number" keeps its own E027 explanation below: it only
     // makes sense after an if about the same value.
     if (this.isWord('not') &&
@@ -1859,14 +1989,14 @@
         var versionName = this.peek(3);
         if (versionName && versionName.type === 'WORD' && versionName.value.toLowerCase() === 'e++') {
           this.advance(); this.advance(); this.advance(); this.advance();
-          return EPP.AST.Literal(EPP.VERSION || '1.5a2', t);
+          return EPP.AST.Literal(EPP.VERSION || '1.5b1', t);
         }
         // Accept token streams from the native lexer, which represents the
         // two plus signs as punctuation instead of one E++ word.
         if (versionName && versionName.type === 'WORD' && versionName.value.toLowerCase() === 'e' &&
             this.peek(4) && this.peek(4).value === '+' && this.peek(5) && this.peek(5).value === '+') {
           for (var vi = 0; vi < 6; vi += 1) this.advance();
-          return EPP.AST.Literal(EPP.VERSION || '1.5a2', t);
+          return EPP.AST.Literal(EPP.VERSION || '1.5b1', t);
         }
       }
 
@@ -1973,6 +2103,11 @@
         var high = this.parsePower();
         return EPP.AST.RandomNumber(low, high, t);
       }
+
+      // Release 1.5b1 — a custom library function used as a value:
+      // say roll a die. Its body sets 'result', and that is the value.
+      var customValue = this.parseCustomValue();
+      if (customValue) return customValue;
 
       if (RESERVED[word]) {
         throw new ParseError('Expected a value but found the word "' + t.value + '".',

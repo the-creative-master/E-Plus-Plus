@@ -3,12 +3,15 @@
  *
  * Verifies the whole promise of the release:
  *
- *   E001-E075  general errors    - every code has a name, and the code the
+ *   E001-E078  general errors    - every code has a name, and the code the
  *                                  engines actually raise matches the catalogue
- *   W001-W005  warnings          - collected, never thrown, and the program
+ *   W001-W006  warnings          - collected, never thrown, and the program
  *                                  still runs
  *   Z001-Z005  E++.zip only      - raised by the distribution build only
- *   F001-F015  fatal lexer errors - thrown by the lexer, never by the parser
+ *   F001-F015  runtime faults     - the engine breaking, never the program
+ *
+ * (1.5b1 grew the catalogue to 114 codes: E079-E088 are the lexical mistakes
+ * that used to be F codes. See tests/release-1.5b1.mjs for those.)
  *
  * Run: node tests/errors-1.4b1.mjs
  */
@@ -27,16 +30,18 @@ let passed = 0;
 function ok(name) { passed += 1; console.log('  ✓ ' + name); }
 
 // ------------------------------------------------------------------
-// The catalogue itself: exactly 78 + 6 + 5 + 15 codes (1.5a1 adds E076,
-// E077 and W006; 1.5a2 adds E078).
+// The catalogue itself: exactly 88 + 6 + 5 + 15 codes (1.5a1 adds E076,
+// E077 and W006; 1.5a2 adds E078; 1.5b1 moves ten lexical mistakes into
+// E079-E088 and repurposes the F family as runtime faults).
 // ------------------------------------------------------------------
 console.log('1.4b1: the catalogue');
 {
   const families = errors.Errors.families();
   assert.deepEqual(families.map((f) => f.section), ['E', 'W', 'Z', 'F']);
-  assert.deepEqual(families.map((f) => f.count), [78, 6, 5, 15]);
-  assert.equal(errors.Errors.total, 104, 'one hundred and four codes in total');
-  ok('78 E codes, 6 W codes, 5 Z codes and 15 F codes (104 total)');
+  assert.deepEqual(families.map((f) => f.count), [88, 6, 5, 15]);
+  assert.equal(errors.Errors.total, 114, 'one hundred and fourteen codes in total');
+  assert.equal(families[3].title, 'Runtime faults', 'F is the runtime-fault family');
+  ok('88 E codes, 6 W codes, 5 Z codes and 15 F codes (114 total)');
 
   for (const family of errors.catalog()) {
     for (const entry of family.codes) {
@@ -53,7 +58,7 @@ console.log('1.4b1: the catalogue');
   assert.equal(errors.Errors.name('E005'), 'Unterminated Double Quote');
   assert.equal(errors.Errors.name('W001'), 'Text Looks Like An Equation');
   assert.equal(errors.Errors.name('Z003'), 'Game Is Not In E++.zip');
-  assert.equal(errors.Errors.name('F004'), 'Unterminated String');
+  assert.equal(errors.Errors.name('F004'), 'Internal Invariant Broken');
   assert.equal(errors.Errors.isWarningCode('W002'), true);
   assert.equal(errors.Errors.isWarningCode('E002'), false);
   assert.equal(errors.Errors.isFatalCode('F015'), true);
@@ -64,7 +69,7 @@ console.log('1.4b1: the catalogue');
   assert.equal(errors.Errors.exists('E076'), true, '1.5a1 adds E076');
   assert.equal(errors.Errors.exists('E077'), true, '1.5a1 adds E077');
   assert.equal(errors.Errors.exists('E078'), true, '1.5a2 adds E078');
-  assert.equal(errors.Errors.exists('E079'), false);
+  assert.equal(errors.Errors.exists('E079'), true, '1.5b1 adds E079-E088');
   assert.equal(errors.Errors.exists('E000'), false);
   assert.equal(errors.Errors.exists('Q001'), false);
   const stray = errors.error('E999', 'not a real code');
@@ -90,11 +95,11 @@ console.log('1.4b1: the catalogue');
   assert.equal(error.headline(), '[E error E018] Unclosed Block (line 4, column 1): This repeat block has no matching ending.');
   ok('an E error carries code, name, position, reason, fix, format and headline');
 
-  const fatal = errors.fatal('F004', 'This string never ends.', 2, 5);
-  assert.equal(fatal.family, 'fatal');
-  assert.equal(fatal.category, 'Fatal Lexer Error: Unterminated String');
-  assert.equal(errors.Errors.isWarning(fatal), false);
-  ok('an F error is marked fatal and named from the catalogue');
+  const fault = errors.fatal('F002', 'Memory ran out.', 2, 5);
+  assert.equal(fault.family, 'fatal');
+  assert.equal(fault.category, 'Runtime Fault: Out Of Memory');
+  assert.equal(errors.Errors.isWarning(fault), false);
+  ok('an F runtime fault is marked fatal and named from the catalogue');
 
   const warning = errors.warning('W001', 'The equation "1 plus 1" is in quotes.', 1, 5, null, 'game.eppl', 'say "1 plus 1"');
   assert.equal(warning.family, 'warning');
@@ -137,12 +142,12 @@ console.log('1.4b1: the catalogue');
   const defaulted = new errors.ParseError('Something is wrong.', 1, 1);
   assert.equal(defaulted.code, 'E015', 'a ParseError without a code is E015');
   const lex = new errors.LexError('Broken.', 1, 1);
-  assert.equal(lex.code, 'F003', 'a LexError without a code is fatal F003');
+  assert.equal(lex.code, 'E079', 'a LexError without a code is E079, a lexical mistake');
   ok('legacy ParseError/LexError subclasses still work and name a real code');
 }
 
 // ------------------------------------------------------------------
-// The lexer owns F001-F015.
+// Lexical mistakes are E codes (1.5b1); F is only for runtime faults.
 // ------------------------------------------------------------------
 const context = vm.createContext({
   console, setTimeout, clearTimeout, Promise, Math, JSON, Date, Map, Set, Error,
@@ -157,52 +162,46 @@ for (const file of ['errors.js', 'lexer.js', 'ast.js', 'libraries.js', 'keyboard
 }
 const EPP = context.EPP;
 
-function fatal(source) {
+function lexical(source) {
   try {
     EPP.Lexer.tokenize(source, { filename: 'test.enpp' });
   } catch (error) {
     return error;
   }
-  assert.fail('Expected a fatal lexer error from ' + JSON.stringify(source));
+  assert.fail('Expected a lexical error from ' + JSON.stringify(source));
 }
 
-console.log('\n1.4b1: fatal lexer errors (F001-F015)');
+console.log('\n1.4b1: lexical mistakes are E codes, F is for runtime faults');
 {
   const cases = [
-    [42, 'F001'],
-    ['say "unterminated', 'F004'],
-    ["say ''", 'F006'],
-    ['say 1 // comment', 'F011'],
-    ['say 1 # comment', 'F011'],
+    [42, 'E085'],
+    ['say "unterminated', 'E005'],
+    ["say ''", 'E007'],
+    ['say 1 // comment', 'E083'],
+    ['say 1 # comment', 'E083'],
     ['note [not closed', 'E064'],
-    ['note nope', 'F008'],
-    ['say 2.5.5', 'F010'],
-    ['say @', 'F003'],
-    ['say "a\\qb"', 'F014'],
-    ['say "a"\u0000b', 'F009']
+    ['note nope', 'E088'],
+    ['say 2.5.5', 'E081'],
+    ['say @', 'E079'],
+    ['say "a\\qb"', 'E084'],
+    ['say "a"\u0000b', 'E080']
   ];
   for (const [source, code] of cases) {
-    const error = fatal(source);
+    const error = lexical(source);
     assert.equal(error.code, code, JSON.stringify(source) + ' -> ' + code);
-    if (code === 'E064') {
-      assert.equal(error.family, 'general');
-      assert.equal(error.category, 'Unexpected End Of Program');
-    } else {
-      assert.equal(error.family, 'fatal');
-      assert.match(error.category, /^Fatal Lexer Error: /);
-    }
+    assert.equal(error.family, 'general', code + ' is a program mistake, not a runtime fault');
     assert.ok(error.hint && error.hint.length > 8, code + ' carries its fix');
   }
-  ok('F001, F003-F011 and F014 are raised where they belong');
+  ok('the lexical mistakes are E codes: E005, E007, E079-E085 and E088');
 
-  // F005: an unclosed variable name.
-  assert.equal(fatal("say 'unterminated").code, 'F005');
-  // F002 and F012 are size limits: prove the limits are enforced without
+  // E006: an unclosed variable name.
+  assert.equal(lexical("say 'unterminated").code, 'E006');
+  // E085 and E082 are size limits: prove the limits are enforced without
   // allocating the whole maximum.
   assert.equal(EPP.Lexer.MAX_SOURCE_LENGTH, 4 * 1024 * 1024);
   const longWord = 'a'.repeat(300);
-  assert.equal(fatal('say ' + longWord).code, 'F012');
-  ok('F005, F012 and the 4 MB F002 limit are enforced');
+  assert.equal(lexical('say ' + longWord).code, 'E082');
+  ok('E006, E082 and the 4 MB E085 limit are enforced');
 
   // Every fatal code is unique to the lexer: the parser never raises one.
   const parserSource = readFileSync(join(root, 'js', 'parser.js'), 'utf8');
@@ -377,7 +376,7 @@ console.log('\n1.4b1: no retired codes');
       assert.ok(reference.includes(entry.code), 'LANGUAGE.md documents ' + entry.code);
     }
   }
-  ok('LANGUAGE.md documents all 104 codes');
+  ok('LANGUAGE.md documents all 114 codes');
 }
 
 console.log('\nAll ' + passed + ' E++ 1.4b1 error checks passed.');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>E++ Studio | 1.5a2</title>
+<title>E++ Studio | 1.5b1</title>
 <link rel="stylesheet" href="css/ide.css?v=1.4-phone">
 <style>
   /* Color classes for Terminal */
@@ -370,7 +370,7 @@
   <div class="brand">
     <div class="logo" aria-hidden="true">E<span>++</span></div>
     <div>
-      <h1>E++ <span>Studio</span> <span class="build-badge">1.5a2</span></h1>
+      <h1>E++ <span>Studio</span> <span class="build-badge">1.5b1</span></h1>
       <p>YOUR SPACE TO CREATE</p>
     </div>
   </div>
@@ -515,7 +515,7 @@
   </div>
   <div class="dash-group dash-group-end">
     <span id="zipRuntimeBadge" class="badge-zip-locked">C++ lexer loading…</span>
-    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5a2 · Release</span>
+    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5b1 · Release</span>
   </div>
   <span id="mobileSaveStatus" class="mobile-save-status" role="status">Saved locally</span>
   <div class="dash-rules">
@@ -714,6 +714,18 @@
           <button type="button" class="btn btn-small btn-accent lib-insert-btn" onclick="insertLibrary('ImprovedWait')">+ Insert</button>
         </div>
         <p>Everything in ImprovedWaitLite plus actors: wait for an actor to finish, stop or pause another actor. Not inside E++.zip.</p>
+      </div>
+
+      <!-- Release 1.5b1 — custom libraries -->
+      <h2 class="creator-heading">Your libraries <span class="head-sub">(.lepp)</span></h2>
+      <p class="panel-note">A custom library is written in E++, saved as a sealed <code>.lepp</code>, and kept in this browser. Put one in the <code>libraries</code> folder of E++.zip and <code>add library "Name"</code> finds it.</p>
+      <div id="customLibraryList" class="custom-library-list"></div>
+      <div class="library-card creator-card">
+        <div class="lib-card-top">
+          <h3>Library Creator <span>make your own words</span></h3>
+          <button type="button" class="btn btn-small btn-accent" id="btnNewLibrary">+ New library</button>
+        </div>
+        <p>Give a library a name and a few features. E++ runs each feature's body as ordinary E++.</p>
       </div>
     </section>
 
@@ -1043,6 +1055,8 @@ set the image of the actor 'hero' to "hero2.png"</pre>
 <!-- Release 1.2 runtime modules. These are shared with the headless
      test-suite, so the Studio and `npm test` run the same engine. -->
 <script src="js/libraries.js"></script>
+<script src="js/custom-libraries.js"></script>
+<script src="js/library-store.js"></script>
   <script src="js/pictures.js"></script>
   <script src="js/ideas.js"></script>
   <script src="js/a11y.js"></script>
@@ -1074,7 +1088,7 @@ if (window.EPP_DISTRIBUTION && window.EPP && window.EPP.Libraries) {
 const DEFAULT_FILES = [
   {
     name: 'hello.enpp',
-    content: `note [E++ 1.5a2 — your first program. Text lives in double quotes.]
+    content: `note [E++ 1.5b1 — your first program. Text lives in double quotes.]
 say "Hello, World!"
 say "Looks like English, feels like english, and is english"
 
@@ -1087,8 +1101,8 @@ say "1 + 1"`
   },
   {
     name: 'welcome.enpp',
-    content: `note [Welcome to E++ 1.5a2. Run this file, then open Learn or Wiki.]
-say "Hello from E++ 1.5a2!"
+    content: `note [Welcome to E++ 1.5b1. Run this file, then open Learn or Wiki.]
+say "Hello from E++ 1.5b1!"
 let 'ideas' be 3
 say "Ideas to try:", 'ideas'
 repeat 3 times
@@ -1125,7 +1139,7 @@ say "Finished."`
   },
   {
     name: 'compound_conditions.enpp',
-    content: `note [New in 1.5a2: one condition can say and, or and not.]
+    content: `note [New in 1.5b1: one condition can say and, or and not.]
 note [No library is needed — this is part of the language itself.]
 
 let 'Score' be 12
@@ -1160,7 +1174,7 @@ say "Everything is true."`
     content: `note [The Files library — write, read, then delete (new in 1.5a1).]
 add the "Files" library
 
-write "E++ 1.5a2 is ready!" to file "notes.txt"
+write "E++ 1.5b1 is ready!" to file "notes.txt"
 read the file "notes.txt" and save the output as 'ReadBack'
 say "Read back from file:", 'ReadBack'
 
@@ -1170,7 +1184,7 @@ say "notes.txt has been deleted."`
   },
   {
     name: 'release_showcase.enppl',
-    content: `note [E++ 1.5a2 showcase — every library at once.]
+    content: `note [E++ 1.5b1 showcase — every library at once.]
 let 'Eversion' be the version of E++
 add the "Colors" library
 add the "Time" library
@@ -1332,7 +1346,7 @@ say "Done — the Left arrow finished the program."`
 ];
 
 // File Storage (.enpp & .enppl)
-const DEFAULTS_VERSION = '1.5a2';
+const DEFAULTS_VERSION = '1.5b1';
 const WIKI_RETURN_FILE_KEY = 'epp_wiki_return_file';
 let files = {};
 let currentFileName = 'hello.enpp';
@@ -2562,14 +2576,19 @@ async function ensureVaultReady() {
   } catch (error) {
     console.warn('E++ keyring unavailable:', error);
   }
-  try {
-    const response = await fetch('examples/epp-keys.json', { cache: 'no-store' });
-    if (response && response.ok) {
-      const added = await ring.importJson(await response.text());
-      if (added) updateKeyBadge();
+  // The example keyring is optional and never fetched by an offline build:
+  // offline.html carries everything it needs, and a missing file here is not
+  // an error.
+  if (!window.EPP_OFFLINE_STUDIO) {
+    try {
+      const response = await fetch('examples/epp-keys.json', { cache: 'no-store' });
+      if (response && response.ok) {
+        const added = await ring.importJson(await response.text());
+        if (added) updateKeyBadge();
+      }
+    } catch (error) {
+      // No example keyring next to the page: nothing to do.
     }
-  } catch (error) {
-    // No example keyring next to the page: nothing to do.
   }
   return ring;
 }
@@ -3514,8 +3533,15 @@ class EppEvaluator {
       if (this.cancelled) break;
       let line = lines[i].trim();
       let lineNum = lineOffset + i + 1;
-      const lineTokens = this.tokensByLine.get(lineNum);
-      if (!line || !lineTokens || !lineTokens.length) continue;
+      if (!line) continue;
+      // Release 1.5b1 — a library body is run on its own, outside the whole
+      // program, so its lines get their tokens here instead of in run().
+      let lineTokens = this.tokensByLine.get(lineNum);
+      if (!lineTokens || !lineTokens.length) {
+        try { lineTokens = this.tokensFor(line, lineNum); } catch (error) { lineTokens = []; }
+        if (lineTokens && lineTokens.length) this.tokensByLine.set(lineNum, lineTokens);
+      }
+      if (!lineTokens || !lineTokens.length) continue;
       const firstWord = lineTokens[0].lexeme.toLowerCase().match(/^[a-z]+/);
       const command = firstWord ? firstWord[0] : '';
 
@@ -3832,7 +3858,7 @@ class EppEvaluator {
   }
 
   /**
-   * Release 1.5a2 — find the `and` / `or` words that join whole conditions.
+   * Release 1.5b1 — find the `and` / `or` words that join whole conditions.
    * The scan respects quotes and brackets, and leaves the connectors that
    * belong to a phrase alone: "greater than or equal to", "between 1 and 6",
    * "the minimum of 3 and 9" and "and concat it with" are not joins.
@@ -3927,7 +3953,7 @@ class EppEvaluator {
   }
 
   /**
-   * Release 1.5a2 — conditions can say "and", "or" and "not". In the Studio
+   * Release 1.5b1 — conditions can say "and", "or" and "not". In the Studio
    * a standalone `check if` line joins too, so each part keeps its prefix.
    */
   async evalCondition(condStr, lineNum, sourceLine) {
@@ -3962,7 +3988,18 @@ class EppEvaluator {
         lineNum, sourceLine);
     }
 
-    // Release 1.5a2 — "not" turns one condition around, and brackets group a
+    // Release 1.5b1 — a custom condition feature, read as a condition.
+    // "if 5 is lucky then" reads the leading words as the argument.
+    const customCondition = this.customCall(condStr, ['condition'], true);
+    if (customCondition) {
+      // "5 is lucky" hands the leading words to the feature as `it`.
+      const lead = customCondition.leading ? customCondition.leading.replace(/\s+is$/i, '').trim() : '';
+      const answer = await this.runCustomFeature(customCondition, customCondition.feature,
+        lineNum, () => {}, null, lead);
+      return String(answer).trim().toLowerCase() === 'true' || answer === true || Number(answer) === 1;
+    }
+
+    // Release 1.5b1 — "not" turns one condition around, and brackets group a
     // whole condition so "or" can be read before "and" when that is clearer.
     const notMatch = condStr.match(/^not\s+(.+)$/i);
     if (notMatch) {
@@ -4115,6 +4152,82 @@ class EppEvaluator {
     appendConsoleLine(`[E++ Warning ${code}: ${name}] ${reason}`, 'warning');
   }
 
+  /**
+   * Release 1.5b1 — the custom library, if any, whose word starts this text.
+   *
+   * A custom feature is matched by its whole words, longest first, so a library
+   * with both `roll a die` and `roll` still reads the longer one. Only libraries
+   * this program added take part, exactly like the built-in ones.
+   */
+  customCall(text, kinds, trailing) {
+    const wanted = String(text || '').trim();
+    if (!wanted || !window.EPP || !EPP.CustomLibraries || !EPP.Libraries) return null;
+    const lower = wanted.toLowerCase();
+    let best = null;
+    for (const lib of EPP.Libraries.custom()) {
+      if (!this.libs.has(this.norm(lib.name))) continue;
+      for (const unlock of lib.unlocks || []) {
+        const kind = String(unlock.kind || '').toLowerCase();
+        if (kinds.indexOf(kind) === -1) continue;
+        const feature = String(unlock.feature || '');
+        if (!feature) continue;
+        let at = -1;
+        if (lower === feature) at = 0;
+        else if (lower.startsWith(feature) && /[\s,]/.test(lower.charAt(feature.length))) at = 0;
+        // A condition feature is often the tail of a sentence: "5 is lucky".
+        else if (trailing && lower.endsWith(' ' + feature)) at = lower.length - feature.length;
+        if (at < 0) continue;
+        if (!best || feature.length > best.feature.length) {
+          best = { library: lib.name, feature, kind, at: at, leading: wanted.slice(0, at).trim() };
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Runs one custom feature body in this program's scope and returns what it
+   * left in 'result'. `it`, `second` and `third` are the arguments for the
+   * length of the call, then the program's own values come back.
+   */
+  async runCustomFeature(call, text, lineNum, printFn, askFn, argsText) {
+    const custom = EPP.CustomLibraries;
+    const canonical = EPP.Libraries.canonical(call.library) || call.library;
+    const body = custom.bodyOf(canonical, call.feature);
+    if (!body) {
+      throw this.diagnostic('F006', 'Library Payload Corrupt',
+        'The "' + call.library + '" library does not say what "' + call.feature + '" does.',
+        'Open the library in the Library Creator, give this feature a body, and save it again.', lineNum);
+    }
+    let rest;
+    if (argsText !== undefined && argsText !== null) {
+      rest = String(argsText).trim();
+    } else {
+      rest = String(text || '').trim().slice(call.feature.length).trim().replace(/^with\s+/i, '');
+    }
+    const args = rest ? await this.customArguments(rest, lineNum) : [];
+    const names = ['it', 'second', 'third'];
+    const saved = names.map((name) => ({ present: Object.hasOwn(this.vars, name), value: this.vars[name] }));
+    args.slice(0, 3).forEach((value, index) => { this.vars[names[index]] = value; });
+    try {
+      await this.run(body, printFn, askFn, lineNum, true);
+      return this.vars.result;
+    } finally {
+      names.forEach((name, index) => {
+        if (saved[index].present) this.vars[name] = saved[index].value;
+        else delete this.vars[name];
+      });
+    }
+  }
+
+  /** `a and b` and `a, b` both give two arguments, as the reference says. */
+  async customArguments(text, lineNum) {
+    const parts = String(text).split(/\s+and\s+|,\s*/i).map((part) => part.trim()).filter(Boolean);
+    const values = [];
+    for (const part of parts) values.push(await this.evalExpr(part, lineNum));
+    return values;
+  }
+
   async execStatement(line, lineNum, printFn, askFn) {
     const lower = line.toLowerCase();
     const statementTokens = this.tokensFor(line, lineNum);
@@ -4163,6 +4276,15 @@ class EppEvaluator {
           }
         }
         this.libs.add(this.norm(name));
+        // Release 1.5b1 — a custom library declares what it is built on, so
+        // adding it adds those too; the program never has to name them.
+        const customLib = (window.EPP && EPP.Libraries && EPP.Libraries.get) ? EPP.Libraries.get(name) : null;
+        if (customLib && customLib.uses) {
+          customLib.uses.forEach((used) => {
+            const canonicalUsed = EPP.Libraries.canonical(used);
+            if (canonicalUsed && EPP.Libraries.isAvailable(canonicalUsed)) this.libs.add(this.norm(canonicalUsed));
+          });
+        }
         return;
       }
     }
@@ -4562,7 +4684,7 @@ class EppEvaluator {
       return;
     }
 
-    // 5. CHECK STATEMENT (standalone). Release 1.5a2: two checks can be
+    // 5. CHECK STATEMENT (standalone). Release 1.5b1: two checks can be
     // joined with and/or, exactly like an if condition.
     if (lower.startsWith('check if ')) {
       const res = await this.evalCondition(line, lineNum, line);
@@ -4818,6 +4940,13 @@ class EppEvaluator {
       return;
     }
 
+    // Release 1.5b1 — the program's own words, the same way a built-in is run.
+    const customStatement = this.customCall(line, ['statement', 'function', 'value']);
+    if (customStatement) {
+      await this.runCustomFeature(customStatement, line, lineNum, printFn, askFn);
+      return;
+    }
+
     throw this.diagnostic('E015', 'Unknown Statement', 'E++ does not recognize this statement.',
       'Start with a command such as say, let, or if.', lineNum);
   }
@@ -4955,14 +5084,38 @@ class EppEvaluator {
 
   async evalExpr(expr, lineNum) {
     expr = expr.trim();
-    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5a2';
+    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5b1';
     if (!expr) throw this.diagnostic('E003', 'Missing Value', 'An expression needs a value.', 'Use a number, "text", or a single-quoted variable.', lineNum);
+
+    // Release 1.5b1 — inside a custom feature body, `it` is the first
+    // argument, `second` the next and `third` the one after.
+    if (/^(?:it|second|third)$/i.test(expr) && Object.hasOwn(this.vars, this.norm(expr))) {
+      return this.vars[this.norm(expr)];
+    }
+
+    // A condition-shaped expression is answered by the condition reader, so a
+    // custom feature body can write "it is greater than 2" and be told true or
+    // false — exactly the same words an if would accept.
+    if (/\bis\s+(?:not\s+)?(?:greater|less|equal|exactly|different|at\s+least|at\s+most|no\s+more)\b/i.test(expr)
+        || /\bis\s+(?:not\s+)?\d+\s+is\s+/i.test(expr) === false && /\bis\s+.{1,60}\s+and\s+/i.test(expr)) {
+      return this.evalCondition(expr, lineNum, '');
+    }
 
     const literal = this.tokensFor(expr, lineNum);
     if (literal.length === 1) {
       if (literal[0].type === 'STRING' || literal[0].type === 'NUMBER') return literal[0].value;
       if (literal[0].type === 'VARIABLE') return this.getVar(literal[0].value, lineNum);
       if (/^(?:true|false)$/i.test(literal[0].lexeme)) return literal[0].lexeme.toLowerCase() === 'true';
+    }
+
+    // Release 1.5b1 — a custom value or function, read where a value belongs.
+    const customValue = this.customCall(expr, ['value', 'function']);
+    if (customValue) {
+      const value = await this.runCustomFeature(customValue, expr, lineNum, () => {}, null);
+      if (value !== undefined) return value;
+      throw this.diagnostic('E003', 'Missing Value',
+        'The feature "' + customValue.feature + '" did not set a result.',
+        "A value or function feature sets the answer with: let 'result' be …", lineNum);
     }
 
     // `the length of "x"` and `length of "x"` are the same words. Adding the
@@ -5180,6 +5333,19 @@ class EppEvaluator {
     sanitized = sanitized.replace(/(^|[^A-Za-z])'([^']+)'/g, (_, prefix, vName) => {
       const val = this.getVar(vName, lineNum);
       return prefix + (typeof val === 'number' ? val : JSON.stringify(val));
+    });
+
+    // Release 1.5b1 — a custom feature's arguments are `it`, `second` and
+    // `third` while its body runs, so they are ordinary values there. A bare
+    // word is substituted too, so "it is greater than 2" reads as "5 is …".
+    [['it', 'it'], ['second', 'second'], ['third', 'third']].forEach(([word, key]) => {
+      if (!Object.hasOwn(this.vars, key)) return;
+      const val = this.vars[key];
+      const asText = typeof val === 'number' ? String(val) : JSON.stringify(val);
+      const pattern = new RegExp('(^|[^A-Za-z0-9_])' + word + '(?![A-Za-z0-9_-])', 'gi');
+      sanitized = sanitized.replace(pattern, (whole, prefix, offset, source) =>
+        // The word may be the whole expression: an argument and nothing else.
+        (String(source).trim() === word ? '' : prefix) + asText);
     });
 
     const finalMath = this.safeEvaluateMath(sanitized, lineNum);
@@ -6679,6 +6845,212 @@ function wireEShare() {
 
 // Initialize
 applyBuildLibraries();
+
+// ------------------------------------------------------------------
+// Release 1.5b1 — the library creator
+// ------------------------------------------------------------------
+/**
+ * The Library Creator writes a .cenppl (readable: a definition header, one
+ * fenced body per feature, then a program that uses it), seals it into a
+ * .lepp with the vault, remembers the key in this browser's keyring, and
+ * registers the words so `add library "Name"` works straight away.
+ *
+ * Nothing here is a separate dialect: every feature body is ordinary E++ run
+ * by the same interpreter as the program that calls it.
+ */
+function wireLibraryCreator() {
+  const custom = window.EPP && window.EPP.CustomLibraries;
+  const dialog = document.getElementById('libraryDialog');
+  if (!custom || !dialog) return;
+
+  const nameField = document.getElementById('libraryName');
+  const versionField = document.getElementById('libraryVersion');
+  const descriptionField = document.getElementById('libraryDescription');
+  const usesField = document.getElementById('libraryUses');
+  const keyField = document.getElementById('libraryKey');
+  const featuresBox = document.getElementById('libraryFeatures');
+  const status = document.getElementById('libraryStatus');
+  const fileInput = document.getElementById('libraryFile');
+  const listBox = document.getElementById('customLibraryList');
+
+  function say(message, kind) {
+    if (!status) return;
+    status.textContent = message || '';
+    status.className = 'library-status' + (kind ? ' library-status-' + kind : '');
+  }
+
+  /** One feature row: words, kind, body. */
+  function addFeatureRow(feature) {
+    feature = feature || {};
+    const row = document.createElement('div');
+    row.className = 'library-feature';
+    row.innerHTML =
+      '<div class="library-feature-top">' +
+        '<input class="feature-words" type="text" placeholder="roll a die" aria-label="Feature words">' +
+        '<select class="feature-kind" aria-label="Feature kind">' +
+          '<option value="statement">statement</option>' +
+          '<option value="function">function</option>' +
+          '<option value="condition">condition</option>' +
+          '<option value="value">value</option>' +
+        '</select>' +
+        '<button type="button" class="btn btn-small feature-remove" aria-label="Remove feature">×</button>' +
+      '</div>' +
+      '<textarea class="feature-body" rows="3" spellcheck="false" aria-label="Feature body (E++)"></textarea>' +
+      '<input class="feature-example" type="text" placeholder="Usage example (optional)" aria-label="Usage example">';
+    row.querySelector('.feature-words').value = feature.feature || '';
+    row.querySelector('.feature-kind').value = feature.kind || 'statement';
+    row.querySelector('.feature-body').value = feature.body || '';
+    row.querySelector('.feature-example').value = feature.example || '';
+    row.querySelector('.feature-remove').addEventListener('click', () => row.remove());
+    featuresBox.appendChild(row);
+    return row;
+  }
+
+  function readForm() {
+    const features = [...featuresBox.querySelectorAll('.library-feature')].map(row => ({
+      feature: row.querySelector('.feature-words').value.trim(),
+      kind: row.querySelector('.feature-kind').value,
+      body: row.querySelector('.feature-body').value.replace(/\s+$/, ''),
+      example: row.querySelector('.feature-example').value.trim()
+    })).filter(feature => feature.feature || feature.body);
+    return {
+      name: nameField.value.trim(),
+      version: versionField.value.trim() || '1.0',
+      description: descriptionField.value.trim(),
+      uses: usesField.value.split(',').map(name => name.trim()).filter(Boolean),
+      features
+    };
+  }
+
+  function fillForm(definition, program) {
+    nameField.value = definition.name || '';
+    versionField.value = definition.version || '1.0';
+    descriptionField.value = definition.description || '';
+    usesField.value = (definition.uses || []).join(', ');
+    featuresBox.innerHTML = '';
+    (definition.features || []).forEach(addFeatureRow);
+    if (!definition.features || !definition.features.length) addFeatureRow();
+    dialog.dataset.program = program || '';
+  }
+
+  /** A saved library is listed with what it teaches and an Insert button. */
+  async function refreshList() {
+    if (!listBox) return;
+    listBox.innerHTML = '';
+    const names = custom.listLocal();
+    names.forEach(name => {
+      const source = custom.readLocal(name);
+      const definition = source ? custom.readCenppl(source) : null;
+      const card = document.createElement('div');
+      card.className = 'library-card custom-library-card';
+      card.innerHTML =
+        '<div class="lib-card-top">' +
+          '<h3>' + (definition ? definition.name : name) +
+          ' <span>add library "' + (definition ? definition.name : name) + '"</span></h3>' +
+          '<button type="button" class="btn btn-small btn-accent">+ Insert</button>' +
+        '</div>' +
+        '<p>' + (definition && definition.description
+          ? definition.description
+          : 'A custom library saved in this browser.') + '</p>';
+      card.querySelector('button').addEventListener('click', () => {
+        insertLibrary(definition ? definition.name : name);
+      });
+      listBox.appendChild(card);
+    });
+  }
+
+  /** Saving: build the .cenppl, check it, seal it, remember the key. */
+  async function save() {
+    const definition = readForm();
+    const checked = custom.validate(definition);
+    if (!checked.ok) {
+      say(checked.problems[0].message, 'error');
+      return;
+    }
+    // The bodies are the part a .cenppl carries, so they go back onto each
+    // feature before the file is built.
+    const program = dialog.dataset.program ||
+      'add library "' + definition.name + '"\n' +
+      (definition.features[0].example ? definition.features[0].example + '\n' : '');
+    const text = custom.buildCenppl(definition, program);
+    try {
+      const sealed = custom.seal(text, keyField.value.trim() ? { key: keyField.value.trim() } : {});
+      custom.saveLocal(definition.name, text);
+      await custom.remember(sealed);
+      custom.register(custom.readCenppl(text), { source: 'studio' });
+      keyField.value = sealed.key;
+      say(definition.name + ' saved. Key ' + sealed.fingerprint + ' is kept in this browser; the .lepp needs it.', 'ok');
+      await refreshList();
+    } catch (error) {
+      say(error.message || String(error), 'error');
+    }
+  }
+
+  document.getElementById('btnNewLibrary').addEventListener('click', () => {
+    fillForm({ name: '', version: '1.0', description: '', uses: [], features: [{}] }, '');
+    keyField.value = '';
+    say('Give the library a name and at least one feature.');
+    dialog.showModal();
+  });
+  document.getElementById('btnAddFeature').addEventListener('click', () => addFeatureRow());
+  document.getElementById('btnLibrarySave').addEventListener('click', save);
+
+  document.getElementById('btnLibraryDownload').addEventListener('click', () => {
+    const definition = readForm();
+    const checked = custom.validate(definition);
+    if (!checked.ok) { say(checked.problems[0].message, 'error'); return; }
+    const text = custom.buildCenppl(definition, dialog.dataset.program || '');
+    const blob = new Blob([text], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = definition.name + '.cenppl';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    say('Downloaded ' + link.download + '. Seal it to share it as a .lepp.', 'ok');
+  });
+
+  document.getElementById('btnLibraryOpen').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const text = await file.text();
+    try {
+      const source = custom.isSealed(text)
+        ? custom.open(text, keyField.value.trim())
+        : text;
+      const definition = custom.readCenppl(source);
+      if (!definition) { say('That file has no @cenppl header, so it is not a library.', 'error'); return; }
+      fillForm(definition, definition.body);
+      custom.register(definition, { source: 'studio' });
+      say('Opened ' + definition.name + '. Save it to keep it in this browser.', 'ok');
+    } catch (error) {
+      say(error.code === 'E059'
+        ? 'This .lepp is sealed: paste its key first.'
+        : (error.message || String(error)), 'error');
+    } finally {
+      fileInput.value = '';
+    }
+  });
+
+  // Libraries that travel with the page load once, before the first run.
+  if (window.EPP.LibraryStore) {
+    window.EPP.LibraryStore.loadAll().then(result => {
+      result.loaded.forEach(library => custom.register(library.definition, { source: library.sealed ? 'lepp' : 'cenppl' }));
+      if (result.loaded.length) {
+        console.info('E++ libraries ready: ' + result.loaded.map(l => l.name).join(', '));
+      }
+    }).catch(error => console.warn('E++ libraries:', error));
+  }
+  refreshList();
+}
+// The dialog markup sits after this script, so wiring waits for the whole
+// document; in the offline build too, where every script is inlined.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', wireLibraryCreator);
+} else {
+  wireLibraryCreator();
+}
+
 wireModals();
 installPictureProvider();
 seedStarterPictures();
@@ -6694,5 +7066,47 @@ ensureVaultReady();
 </script>
 <script src="js/studio-customize.js?v=1.4-epp-repl-4"></script>
 <script src="js/studio-hub.js?v=1.4-hub"></script>
+
+<!-- Release 1.5b1 — the custom library creator and opener -->
+<dialog id="libraryDialog" class="epp-dialog" aria-labelledby="libraryDialogTitle">
+  <form method="dialog" class="library-form" id="libraryForm">
+    <header class="dialog-head">
+      <h2 id="libraryDialogTitle">Library Creator</h2>
+      <button type="submit" class="dialog-close" aria-label="Close">×</button>
+    </header>
+    <div class="library-grid">
+      <label>Name
+        <input id="libraryName" type="text" placeholder="Dice" autocomplete="off" required>
+      </label>
+      <label>Version
+        <input id="libraryVersion" type="text" value="1.0" autocomplete="off">
+      </label>
+    </div>
+    <label class="library-wide">What it does
+      <input id="libraryDescription" type="text" placeholder="Dice for games." autocomplete="off">
+    </label>
+    <label class="library-wide">Built on (optional)
+      <input id="libraryUses" type="text" placeholder="Random, Math" autocomplete="off">
+    </label>
+    <div class="library-features-head">
+      <span>Features</span>
+      <button type="button" class="btn btn-small" id="btnAddFeature">+ Add feature</button>
+    </div>
+    <div id="libraryFeatures" class="library-features"></div>
+    <p class="library-status" id="libraryStatus" role="status" aria-live="polite"></p>
+    <div class="library-keys">
+      <label class="library-wide">Key for this .lepp (leave blank to make one)
+        <input id="libraryKey" type="text" placeholder="64 hexadecimal characters" autocomplete="off">
+      </label>
+    </div>
+    <footer class="dialog-actions">
+      <button type="button" class="btn" id="btnLibraryOpen">Open a .lepp…</button>
+      <button type="button" class="btn" id="btnLibraryDownload">Download .cenppl</button>
+      <button type="button" class="btn btn-accent" id="btnLibrarySave">Save library</button>
+    </footer>
+    <input type="file" id="libraryFile" accept=".lepp,.cenppl" hidden>
+  </form>
+</dialog>
+
 </body>
 </html>

@@ -1,4 +1,4 @@
-# E++ 1.5a2 Wiki
+# E++ 1.5b1 Wiki
 
 An approachable guide to E++, from your first line to games, animated drawings and shared projects. For exact syntax and diagnostic codes, see [LANGUAGE.md](LANGUAGE.md).
 
@@ -11,6 +11,8 @@ An approachable guide to E++, from your first line to games, animated drawings a
 - [Tutorial: decisions and loops](#tutorial-decisions-and-loops)
 - [Tutorial: two things at once](#tutorial-two-things-at-once)
 - [Tutorial: add a library](#tutorial-add-a-library)
+- [Tutorial: write your own library](#tutorial-write-your-own-library)
+- [The offline Studio](#the-offline-studio)
 - [Drawing with animated sprites](#drawing-with-animated-sprites)
 - [Games and pictures](#games-and-pictures)
 - [Sharing with EShare](#sharing-with-eshare)
@@ -213,6 +215,39 @@ say the uppercase of "hello"
 ```
 
 Other common libraries include Random, Time, Files, System and Python. The full Studio also offers Colors, Draw, Game and ImprovedWait. The ZIP has ImprovedWaitLite rather than ImprovedWait and does not contain Colors, Draw or Game. A missing declaration reports `E301`; a library not in that build reports `E302`.
+
+To add a `.lepp` library you were given, put it in the `libraries` folder of `E++.zip` (or import it in the Studio, where it is kept in this browser). `add library "Name"` finds it there and nowhere else. A sealed `.lepp` needs its key: the Studio looks in its keyring, and the CLI takes `--key HEX` or `--keyring epp-keys.json`.
+
+## Tutorial: write your own library
+
+New in 1.5b1. A library is a set of words you choose, each backed by a small E++ body.
+
+Open **Libraries → Library Creator**, give it a name, and fill in one feature per row:
+
+| Words | Kind | Body |
+| --- | --- | --- |
+| `roll a die` | statement | `let 'die' be a random number between 1 and 6` / `say "You rolled ", 'die'` |
+| `double it` | function | `let 'result' be it times 2` |
+
+**Save** seals it and keeps its key in this browser, so `add library "Dice"` works straight away:
+
+```text
+add library "Dice"
+roll a die
+```
+
+Two files come out of the creator:
+
+- **`.cenppl`** — the library *and* the program that uses it, in one readable file. Hand it to someone and it is a complete project.
+- **`.lepp`** — the same library sealed, for sharing without showing its source. It needs its key, and it belongs in the `libraries` folder.
+
+The four kinds behave differently: a **statement** is a command, a **function** sets `'result'` and gives it back, a **condition** is read inside `if`/`while`/`repeat until`/`wait until`, and a **value** is read where a value belongs. A body shares the program's scope, so it sees the program's variables.
+
+A first word that E++ already uses (`say`, `let`, `if`, …) is refused: the built-in would always win. On the command line, `python3 libraries.py new Dice` starts one, `add-feature` adds a feature, `check` validates it and `seal` makes the `.lepp`. The JavaScript twin does the same without Python: `node tools/build-library.mjs …`, or `npm run library -- …`.
+
+## The offline Studio
+
+`offline.html` is the whole Studio in one file — styles, scripts and the example libraries are inlined, so it needs no server and makes no network requests. Copy it anywhere (a USB stick, a machine with no internet, a `file://` path) and everything works: the editor, **Run code**, the tutorials and the Library Creator. `E++.zip` ships it next to `index.html`.
 
 ## Drawing with animated sprites
 

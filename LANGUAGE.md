@@ -1,4 +1,4 @@
-# The E++ Language Reference (1.5a2)
+# The E++ Language Reference (1.5b1)
 
 > **"Looks like English, feels like english, and is english"**
 
@@ -20,7 +20,7 @@ release.
   already decided the answer.
 * **`E078` Dangling Condition** — a connector with no condition after it is
   explained instead of producing a confusing value error. The catalogue is
-  now 104 codes (§14).
+  now 114 codes (§14).
 
 **From 1.5a1, still core E++:** `wait until` and `wait at most`, plain pauses,
 `delete the file`, `repeat until`, the plainer comparisons (`is at least`,
@@ -37,6 +37,8 @@ as `True` and `False`.
 | `.enppl` | A program that uses libraries (`add the "Math" library`, …). |
 | `.eppl` / `.eppla` | Older example extensions accepted by the command-line engines; use `.enpp` / `.enppl` for Studio projects. |
 | `.enpp` / `.enppl` **downloaded from the Studio** | A project file. E++ opens it with the key it keeps for that project. |
+| `.cenppl` | A program **plus the definition of the custom library it uses** (1.5b1). Readable, and complete on its own: the header, one fenced body per feature, then the program. |
+| `.lepp` | A **sealed custom library** (1.5b1). The same bytes, sealed with the project container. It needs its key, and lives in the `libraries` folder. |
 
 ### Project files
 
@@ -690,17 +692,112 @@ panel instead.
 
 ---
 
+## 13A. Custom libraries (`.cenppl`, `.lepp`) — new in 1.5b1
+
+A custom library is E++ that you name yourself. It is written as ordinary
+feature bodies, saved as a `.cenppl`, sealed into a `.lepp`, and then used with
+the same `add library` line as a built-in:
+
+```text
+add library "Dice"
+roll a die
+say flip a coin as words
+```
+
+### The `.cenppl` layout
+
+```text
+note [@cenppl 1 name="Dice" version="1.0"]
+note [@cenppl description="Dice for games."]
+note [@cenppl uses Random]
+note [@cenppl feature "roll a die" kind=statement]
+
+feature "roll a die":
+let 'die' be a random number between 1 and 6
+say "You rolled ", 'die'
+end feature
+
+note [This is a .cenppl file: the definition above, then the program that uses it.]
+
+add library "Dice"
+roll a die
+```
+
+- The header lines are `note [@cenppl …]`, so every E++ tool can read the file
+  without a library loader, and a `.cenppl` still runs as a program.
+- The **kind** is `function`, `statement`, `condition` or `value`. A function
+  sets `'result'`; a statement is a command; a condition is read inside an `if`,
+  `while`, `repeat until` or `wait until`.
+- `uses` names the built-in libraries the bodies need. Adding the custom
+  library adds those too, so a program never has to know.
+- The first word of a feature can never be a statement E++ already has
+  (`say`, `let`, `if`, …): the built-in would always win. Validation refuses it,
+  and `add-feature` warns about it.
+- A feature body shares the program's scope, so it sees the program's
+  variables, and the program sees what the body leaves behind.
+
+### Sealing and installing
+
+The same commands exist in JavaScript, so a machine with only Node.js can build
+a library: `node tools/build-library.mjs new Dice`, `check`, `seal`, `open`,
+`add-feature`, `list` and `install` (or `npm run library -- …`).
+
+```bash
+python3 libraries.py new Dice            # write a starter .cenppl
+python3 libraries.py add-feature Dice.cenppl "roll a die" --body 'say "4"'
+python3 libraries.py check Dice.cenppl   # validate without running
+python3 libraries.py seal Dice.cenppl    # → Dice.lepp, prints Key + Fingerprint
+python3 libraries.py open Dice.lepp --key HEX -o Dice.cenppl
+python3 libraries.py install Dice.lepp   # copies it into libraries/
+python3 libraries.py list libraries/     # what is installed
+```
+
+A `.lepp` never carries its key. The engine opens it with `--key HEX`, with a
+keyring (`--keyring epp-keys.json` or `EPP_KEYRING`), or with the key this
+browser kept in IndexedDB. Without one the library is skipped with a note and
+using its words is `E059` — never a crash, never silence.
+
+### Where a library is found
+
+The **`libraries` folder beside the program** and nothing else:
+
+```text
+E++.zip/
+  libraries/
+    Dice.lepp
+    index.json
+```
+
+`libraries/index.json` lists what the archive ships (`name`, `file`, `sealed`,
+`description`). A `.lepp` anywhere else in the zip is ignored on purpose: a file
+that sits next to a program could arrive with the program. In the Studio, saved
+libraries live in **IndexedDB** with their keys, so they survive a reload with
+no server and no folder.
+
+### Which engines run a custom library
+
+| Engine | Custom libraries | How |
+| --- | --- | --- |
+| Studio (JavaScript core) | ✅ | The Library Creator, or the `libraries` bundle it loads on boot. |
+| `epp.py` | ✅ | `libraries/`, `--library FILE`, `--libraries DIR`, `EPP_LIBRARY`; keys from `--key`, `--keyring`, `EPP_KEYRING`. |
+| C++ `epp` | ❌ | A custom call is `E015`: the native engine has no custom-library loader yet. Use `epp.py` or the Studio. |
+
+A `.cenppl` is still valid E++, so the C++ engine reads its header comments and
+runs the program after them; only the custom words themselves are unknown.
+
+---
+
 ## 14. Diagnostics
 
-Every message E++ prints has a code. 1.5a2 defines exactly one hundred and
-four of them:
+Every message E++ prints has a code. 1.5b1 defines exactly one hundred and
+fourteen of them:
 
 | Family | Count | Meaning |
 | --- | --- | --- |
-| `E001`-`E078` | 78 | General errors. The program stops. |
+| `E001`-`E088` | 88 | General errors. The program stops. Lexical mistakes live here too. |
 | `W001`-`W006` | 6 | Warnings. The program keeps running. |
 | `Z001`-`Z005` | 5 | Only ever raised by `E++.zip`, the standalone distribution. |
-| `F001`-`F015` | 15 | Fatal lexer errors. Raised while reading the source; the parser never raises them. |
+| `F001`-`F015` | 15 | Runtime faults. The engine broke — a custom runtime would not load, memory ran out, the native bridge failed. Never a mistake in your program. |
 
 An error looks like this:
 
@@ -723,7 +820,7 @@ compiled to WebAssembly. Its browser evaluator is JavaScript, not the native
 C++ parser and interpreter. If the compiled lexer cannot load, execution stops
 with the critical lexer failure `F015`; there is no silent alternate lexer.
 
-### General errors (78)
+### General errors (88)
 
 | Code | Name | What to do |
 | --- | --- | --- |
@@ -805,6 +902,16 @@ with the critical lexer failure `F015`; there is no silent alternate lexer.
 | `E076` | Cannot Delete A Missing File | Check the file name, or use `read the file` first to see what is there. |
 | `E077` | Cannot Delete The File | Check the file name and that the folder allows the change. In the Studio, deleting a workspace file needs the file to exist. |
 | `E078` | Dangling Condition | Write a whole condition after `and`, `or` or `not`, for example: `if 'score' is 10 and 'lives' is 3 then`. |
+| `E079` | Unrecognised Character | E++ uses words for maths. Remove or replace this character. |
+| `E080` | Line Contains A Null Character | Remove the invisible NUL character (it usually arrives from a binary file). |
+| `E081` | Unrecognised Number | Write numbers as digits, for example 42 or 3.5. |
+| `E082` | Word Is Too Long | Keep words to 256 characters or fewer. |
+| `E083` | Comment Characters Are Not E++ | E++ notes do not use // or #. Use: note [Your note] |
+| `E084` | Invalid Escape Sequence | E++ understands \n, \t, \", \\ and \r inside double quotes. |
+| `E085` | The Program Is Too Large To Read | Split the program into smaller files, or move long data into a library. |
+| `E086` | Reserved Lexer Code | Not emitted. An unterminated note is the general error `E064`. |
+| `E087` | Unexpected End Of Input Inside A Value | Finish the value before the line or the program ends. |
+| `E088` | Note Without Brackets | Write notes like this: note [Your note] |
 
 ### Warnings (6)
 
@@ -827,22 +934,40 @@ with the critical lexer failure `F015`; there is no silent alternate lexer.
 | `Z004` | ImprovedWait Is Not In E++.zip | In E++.zip use ImprovedWaitLite: add library "ImprovedWaitLite" |
 | `Z005` | JavaScript Runtime Is Not In E++.zip | Use the native engine or epp.py in E++.zip, or download the full Studio for the JavaScript runtime. |
 
-### Fatal lexer errors (15)
+### Runtime faults (15)
+
+**An F code is never your mistake.** F is the family for the engine breaking —
+a custom runtime that will not load, memory exhausted, a native bridge that
+failed, a library payload that is corrupt. If an F code appears while you are
+writing plain E++, that is a bug in E++: report it with the program that caused
+it.
+
+This is the 1.5b1 rule, and it moved codes rather than only relabelling them.
+Everything the *program* can get wrong is an E code, including lexical
+mistakes that older releases numbered in F:
+
+| Was | Now | Why |
+| --- | --- | --- |
+| `F011` | `E083` | `//` or `#` used as a note: a mistake in the program. |
+| — | `E079` `E080` `E081` `E084` `E088` | Unrecognised character, NUL in a line, broken number, broken escape, note without brackets. |
+| `F001`-`F015` | unchanged | Runtime faults, also allocated by custom-runtime authors (`F001`-`F099` is the reserved range; `F001`-`F006` are the built-ins above). |
+
+So `say "unterminated` is `E005`, not an F; `say 1 # note` is `E083`, not `F011`.
 
 | Code | Name | What to do |
 | --- | --- | --- |
-| `F001` | Lexer Received Invalid Input | Pass the program as text (a string) to the lexer. |
-| `F002` | The Program Is Too Large To Lex | Split the program into smaller files. |
-| `F003` | Unrecognised Character | E++ uses words for maths. Remove or replace this character. |
-| `F004` | Unterminated String | Close the string, for example: say "Hello". |
-| `F005` | Unterminated Variable Name | Close it, for example: say 'name'. |
-| `F006` | Empty Variable Reference | Put a variable name between the single quotes. |
-| `F007` | Reserved Lexer Code | Not emitted. An unterminated note is the general error `E064`. |
-| `F008` | Note Without Brackets | Write notes like this: note [Your note] |
-| `F009` | Line Contains A Null Character | Remove the invisible NUL character (it usually arrives from a binary file). |
-| `F010` | Unrecognised Number | Write numbers as digits, for example 42 or 3.5. |
-| `F011` | Comment Characters Are Not E++ | E++ notes do not use // or #. Use: note [Your note] |
-| `F012` | Word Is Too Long | Keep words to 256 characters or fewer. |
-| `F013` | Unexpected End Of Input Inside A Value | Finish the value before the line or the program ends. |
-| `F014` | Invalid Escape Sequence | E++ understands \n, \t, \", \\ and \r inside double quotes. |
-| `F015` | Lexer Could Not Build The Token Stream | This is a bug in E++: report it with the program that caused it. |
+| `F001` | Custom Runtime Could Not Load | Check the runtime name and that its file is in the `libraries` folder. |
+| `F002` | Out Of Memory | Free some memory: run a shorter program or load fewer libraries. |
+| `F003` | Native Bridge Failed | The native engine stopped responding. Restart E++ and run again. |
+| `F004` | Internal Invariant Broken | This is a bug in E++: report it with the program that caused it. |
+| `F005` | Runtime Rejected The Program | Check the runtime documentation for what it supports. |
+| `F006` | Library Payload Corrupt | The library file is damaged. Rebuild it from its `.cenppl` source. |
+| `F007` | Runtime Timed Out | Give the runtime more time, or split the long work into steps. |
+| `F008` | Sandbox Breach Stopped | The program tried to leave the sandbox. Remove that file, network or system access. |
+| `F009` | Runtime Crashed | Rebuild or replace the custom runtime, then try again. |
+| `F010` | Unsupported Runtime Target | Use a runtime built for the native engine or for `epp.py`. |
+| `F011` | Runtime Version Mismatch | Rebuild the runtime with this release of E++. |
+| `F012` | Custom Runtime Ran Too Long | A custom runtime deliberately ended the program. Check its limits. |
+| `F013` | Runtime Refused The Output | Check the runtime is returning text and numbers. |
+| `F014` | Memory Limit Reached | Raise the runtime's memory limit, or make the program use less. |
+| `F015` | Lexer Runtime Unavailable | The compiled lexer could not start. Rebuild it with `make`, or reload the page. |

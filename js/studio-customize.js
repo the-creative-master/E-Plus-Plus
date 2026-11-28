@@ -71,7 +71,7 @@
     input.style.height = Math.min(input.scrollHeight, window.innerHeight * 0.35) + 'px';
   }
   function resetTerminal() {
-    $('terminalModeOutput').textContent = 'E++ Terminal [Version ' + (window.EPP && EPP.VERSION || '1.5a2') + ']\n' +
+    $('terminalModeOutput').textContent = 'E++ Terminal [Version ' + (window.EPP && EPP.VERSION || '1.5b1') + ']\n' +
       'Enter E++ statements or programs at the prompt. All Studio libraries are available.\n' +
       'Type wiki or news to open the E++ reference pages. Press Escape to return to Settings.\n\n';
   }
@@ -215,7 +215,16 @@
   const parking = document.createElement('div'); parking.hidden = true; document.body.appendChild(parking);
   function applyLayout() {
     layout.home.forEach(id => { nodes[id].hidden = false; nodes[id].classList.remove('launcher-moved'); homes[id].parentNode.insertBefore(nodes[id], homes[id]); });
-    layout.rail.forEach(id => { nodes[id].hidden = false; nodes[id].classList.toggle('launcher-moved', !!homes[id]); rail.insertBefore(nodes[id], $('extraSidebar')); });
+    // `extraSidebar` lives inside the "More" disclosure, not directly in the
+    // rail, so it can only be an insertion point when it really is a child of
+    // `rail`; otherwise the shortcut goes to the end of the rail.
+    const railTail = $('extraSidebar');
+    layout.rail.forEach(id => {
+      nodes[id].hidden = false;
+      nodes[id].classList.toggle('launcher-moved', !!homes[id]);
+      if (railTail && railTail.parentNode === rail) rail.insertBefore(nodes[id], railTail);
+      else rail.appendChild(nodes[id]);
+    });
     layout.top.forEach(id => { nodes[id].hidden = false; nodes[id].classList.toggle('launcher-moved', !!homes[id]); top.appendChild(nodes[id]); });
     layout.hidden.forEach(id => { nodes[id].hidden = true; parking.appendChild(nodes[id]); });
     if (!layout.rail.length) rail.classList.add('empty'); else rail.classList.remove('empty');

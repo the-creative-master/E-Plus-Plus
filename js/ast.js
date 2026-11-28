@@ -9,10 +9,14 @@
 
   var EPP = global.EPP || (global.EPP = {});
   // Keep the language's self-reported version in one runtime-visible place.
-  EPP.VERSION = EPP.VERSION || '1.5a2';
+  EPP.VERSION = EPP.VERSION || '1.5b1';
 
   var Type = {
     PROGRAM: 'Program',
+    // Release 1.5b1 — a call into a custom library, and the pause its body
+    // is allowed to take.
+    CUSTOM_CALL: 'CustomCall',
+    CUSTOM_HOLD: 'CustomHold',
     DEFINE: 'Define',
     SET: 'Set',
     SAY: 'Say',
@@ -77,7 +81,7 @@
     DELETE_FILE: 'DeleteFile',
     REPEAT_UNTIL: 'RepeatUntil',
 
-    // Release 1.5a2 — a condition can join two others with "and" / "or",
+    // Release 1.5b1 — a condition can join two others with "and" / "or",
     // or turn one around with "not".
     LOGIC: 'Logic'
   };
@@ -91,6 +95,17 @@
     Type: Type,
 
     Program: function (body) { return { type: Type.PROGRAM, body: body || [], line: 1, column: 1 }; },
+    /**
+     * Release 1.5b1 — a statement that belongs to a custom library.
+     * `library` is its canonical name, `feature` the words the program wrote,
+     * and `args` the expressions after them. The interpreter expands it with
+     * the library's own E++ body, so a custom library is ordinary E++ running
+     * in the program's own scope.
+     */
+    CustomCall: function (library, feature, args, token) {
+      return at({ type: Type.CUSTOM_CALL, library: library, feature: feature, args: args || [] }, token);
+    },
+    CustomHold: function (milliseconds, token) { return at({ type: Type.CUSTOM_HOLD, milliseconds: milliseconds }, token); },
     Define: function (name, value, token) { return at({ type: Type.DEFINE, name: name, value: value }, token); },
     Set: function (name, value, token) { return at({ type: Type.SET, name: name, value: value }, token); },
     // `say` takes either one value or a comma-separated list of values, which
@@ -156,7 +171,7 @@
     MathConstant: function (name, token) { return at({ type: Type.MATH_CONSTANT, name: name }, token); },
     RandomNumber: function (low, high, token) { return at({ type: Type.RANDOM_NUMBER, low: low, high: high }, token); },
     /**
-     * Release 1.5a2 — `and`, `or` and `not` in a condition. `left` is always
+     * Release 1.5b1 — `and`, `or` and `not` in a condition. `left` is always
      * a condition node; `right` is a condition for and/or and null for not.
      * Keeping the join in the AST (instead of folding it into a Condition)
      * means short-circuiting and error positions stay exactly where they were

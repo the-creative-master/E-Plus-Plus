@@ -786,7 +786,27 @@
             EPP.Libraries.errorCode ? EPP.Libraries.errorCode(canonical) : 'Z003');
         }
         this.loadedLibraries.add(canonical);
+        // A custom library's bodies may call built-in libraries; its `uses`
+        // line declares them, so adding it adds them too.
+        var entry = EPP.Libraries.get ? EPP.Libraries.get(canonical) : null;
+        if (entry && entry.uses) {
+          for (var u = 0; u < entry.uses.length; u++) {
+            var dependency = EPP.Libraries.canonical(entry.uses[u]);
+            if (dependency && (!EPP.Libraries.isAvailable || EPP.Libraries.isAvailable(dependency))) {
+              this.loadedLibraries.add(dependency);
+            }
+          }
+        }
         this.onLibrary(canonical);
+        return;
+      }
+      case AST.CUSTOM_CALL: {
+        // Release 1.5b1 — run a custom library's own E++ body in this scope.
+        await this.runCustomCall(node);
+        return;
+      }
+      case AST.CUSTOM_HOLD: {
+        await this.sleepMilliseconds(node.milliseconds);
         return;
       }
       case AST.IF: {
@@ -1029,6 +1049,113 @@
     }
   };
 
+  /**
+   * Release 1.5b1 — the body of a custom library feature.
+   *
+   * A custom library is ordinary E++ that runs in the program's own scope, so
+   * a program and a library cannot disagree about what 'score' means. What it
+   * may *not* do is reach outside that scope: `read file`, `run system
+   * command` and Python need the program itself to have added their library,
+   * and a body may not add a library of its own.
+   */
+  Interpreter.prototype.runCustomCall = async function (node, wantValue) {
+    var custom = EPP.CustomLibraries;
+    if (!custom) {
+      throw new RuntimeError('Custom libraries are not available in this build.', node.line, node.column,
+        'Run the program in the Studio, or with a build that includes js/custom-libraries.js.', 'F001');
+    }
+    var canonical = EPP.Libraries && EPP.Libraries.canonical ? EPP.Libraries.canonical(node.library) : node.library;
+    if (!this.loadedLibraries.has(canonical)) {
+      throw new LibraryError('"' + node.feature + '" belongs to the ' + node.library +
+        ' library, which has not been added yet.', node.line, node.column,
+        'Add this near the top of your program: add library "' + node.library + '"', 'E042');
+    }
+    var body = custom.bodyOf(canonical, node.feature);
+    if (!body) {
+      throw new RuntimeError('The "' + node.library + '" library does not say what "' + node.feature +
+        '" does.', node.line, node.column,
+        'Open the library in the Studio and give this feature a body, then save it again.', 'F006');
+    }
+
+    // Arguments: `it` is the first, `it`, `second`, `third`... the rest.
+    var values = [];
+    for (var i = 0; i < node.args.length; i++) values.push(await this.evaluate(node.args[i]));
+    var scope = {
+      it: values.length ? values[0] : '',
+      values: values,
+      index: 0
+    };
+    scope.second = values.length > 1 ? values[1] : '';
+    scope.third = values.length > 2 ? values[2] : '';
+
+    var source = this.substituteCustomArguments(body, scope);
+    var program;
+    try {
+      // A library body may use the libraries its `uses` line declares, and
+      // those are added to this run's loadedLibraries when the library is
+      // added -- so parse with the same set, not a fresh one.
+      var parser = EPP.Parser.instance
+        ? EPP.Parser.instance(source, { fileName: '<' + canonical + '>' })
+        : null;
+      if (parser) {
+        // (loadedLibraries is a Set, so iterate it rather than its object keys)
+        var loadedNames = this.loadedLibraries.forEach
+          ? Array.from(this.loadedLibraries)
+          : Object.keys(this.loadedLibraries);
+        loadedNames.forEach(function (libraryName) {
+          parser.loadedLibraries[libraryName] = true;
+        });
+        program = parser.parse();
+      } else {
+        program = EPP.Parser.parse(source, { fileName: '<' + canonical + '>' });
+      }
+    } catch (error) {
+      if (error && error.code) {
+        error.message = 'In the "' + canonical + '" library: ' + error.message;
+        error.reason = error.message;
+      }
+      throw error;
+    }
+    // A body may read 'it' (the first argument), 'second', 'third', and set
+    // 'result' when it is used as a value. Nothing else leaks out of it.
+    this.variables.set('it', scope.it);
+    this.variables.set('second', scope.second);
+    this.variables.set('third', scope.third);
+    for (var b = 0; b < program.body.length; b++) await this.executeStatement(program.body[b]);
+    if (!wantValue) return undefined;
+    var result = this.variables.get('result');
+    return result === undefined ? '' : result;
+  };
+
+  /** Replaces `it`, `second` and `third` in a library body with the call's values. */
+  Interpreter.prototype.substituteCustomArguments = function (body, scope) {
+    var lits = scope.values.map(function (value) {
+      if (typeof value === 'number') return String(value);
+      if (typeof value === 'boolean') return value ? 'true' : 'false';
+      return '"' + String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+    });
+    var replacements = { it: lits[0] || '""', second: lits[1] || '""', third: lits[2] || '""' };
+    return body.replace(/\b(it|second|third)\b/gi, function (word, name) {
+      return replacements[name.toLowerCase()] || word;
+    });
+  };
+
+  /** A pause a library body may take (the interpreter's own wait, in ms). */
+  Interpreter.prototype.sleepMilliseconds = async function (milliseconds) {
+    var ms = Number(milliseconds);
+    if (!isFinite(ms) || ms < 0) {
+      throw new RuntimeError('A custom library asked to wait for something that is not a time.',
+        1, 1, 'Use a number of milliseconds, for example: wait 250 milliseconds.', 'E011');
+    }
+    if (ms === 0) return;
+    var self = this;
+    var clock = typeof self.delay === 'function' ? self.delay : null;
+    await new Promise(function (resolve) {
+      if (clock) clock(ms / 1000).then(resolve, resolve);
+      else setTimeout(resolve, ms);
+    });
+  };
+
   Interpreter.prototype.requireRuntimeLibrary = function (library, feature, node) {
     if (!this.loadedLibraries.has(library)) {
       throw new LibraryError('"' + feature + '" needs the ' + library + ' library.',
@@ -1038,7 +1165,7 @@
 
   Interpreter.prototype.evaluateCondition = async function (node) {
     if (!node) return false;
-    // Release 1.5a2 — and / or / not join whole conditions. Short-circuit:
+    // Release 1.5b1 — and / or / not join whole conditions. Short-circuit:
     // the right side is only evaluated when it can still change the answer,
     // so `if 'ready' is false and 'missing' is 1 then` never looks up a
     // variable that the program has not defined.
@@ -1212,6 +1339,10 @@
           throw new RuntimeError('Cannot take the square root of a negative number (' + operand + ').', node.line, node.column, null, 'E034');
         }
         return Math.sqrt(operand);
+      }
+
+      case AST.CUSTOM_CALL: {
+        return this.runCustomCall(node, true);
       }
 
       case AST.CONVERSION: {

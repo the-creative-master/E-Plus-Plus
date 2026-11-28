@@ -9,17 +9,20 @@
 
 namespace epp {
 
-// Release 1.4: every lexer failure is one of the fatal codes F001-F015.
-// A fatal error means the lexer cannot build a token stream, so the parser and
-// the program never run. `name` is the English catalogue name of the code and
-// `help` is the one-line fix shown under the reason.
+// Release 1.5b1: a mistake in the program is an E code even when the lexer is
+// the one that spots it -- E005 unterminated string, E007 empty variable name,
+// E079 unrecognised character, E085 program too large, and so on. Nothing is
+// handed to the parser, so the program never starts, but the code still says
+// "this is in your program". `name` is the English catalogue name of the code
+// and `help` is the one-line fix shown under the reason. F001-F015 is reserved
+// for runtime faults and this lexer never raises one.
 class LexError : public std::runtime_error {
 public:
     int line, col;
     std::string code;
     std::string name;
     std::string help;
-    LexError(const std::string& message, int l, int c, const std::string& error_code = "F003",
+    LexError(const std::string& message, int l, int c, const std::string& error_code = "E079",
              const std::string& error_name = "Unrecognised Character",
              const std::string& error_help = "E++ uses words for maths. Remove or replace this character.")
         : std::runtime_error(message), line(l), col(c), code(error_code),
@@ -255,7 +258,7 @@ public:
 
 private:
     // The largest program the lexer will accept, so a runaway paste cannot
-    // exhaust the browser's memory. Exceeding it is fatal (F002).
+    // exhaust the browser's memory. Exceeding it is E085.
     static const size_t MAX_SOURCE_LENGTH = 4u * 1024u * 1024u;
     // Words are bounded too: a 10 MB "word" is never a mistake a person made.
     static const size_t MAX_WORD_LENGTH = 256;
@@ -265,9 +268,9 @@ private:
     int line = 1;
     int col = 1;
     bool failed = false;
-    bool source_invalid = false;  // F001: the caller handed over no program
+    bool source_invalid = false;  // E085: the caller handed over no program
     LexIssue issue;
-    void report_error(const std::string& message, int l, int c, const std::string& code = "F003");
+    void report_error(const std::string& message, int l, int c, const std::string& code = "E079");
     void report_catalogue(const std::string& code, int l, int c);
     static const char* catalogue_name(const std::string& code);
     static const char* catalogue_help(const std::string& code);

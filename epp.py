@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-E++ (E-Plus-Plus) 1.5a2 Direct Python Runtime & Engine
+E++ (E-Plus-Plus) 1.5b1 Direct Python Runtime & Engine
 Uses the native Python lexer to run E++ and Python code directly, including
 project files saved by the Studio.
 """
@@ -25,16 +25,20 @@ from typing import Dict, Any, List, Optional
 from lexer import (
     Lexer, Token, TokenType, EppDiagnosticError,
     save_epp, load_epp, is_vault, open_vault, random_key,
-    key_from_hex, vault_fingerprint
+    key_from_hex, vault_fingerprint, load_keyring
 )
 
 # ==========================================================
 # Release 1.4 - the error catalogue (the same 100 codes as js/errors.js)
 # ==========================================================
-#   E001-E075  general errors
-#   W001-W005  warnings (the program still runs)
+#   E001-E088  general errors (including every lexical mistake)
+#   W001-W006  warnings (the program still runs)
 #   Z001-Z005  E++.zip only (the full Studio reports an E code instead)
-#   F001-F015  fatal lexer errors
+#   F001-F015  runtime faults (the engine breaking, never your program)
+#
+# Release 1.5b1 moved the lexical mistakes out of the F family: an unterminated
+# string is E005, an unknown character E079, a broken escape E084. F is kept
+# for custom runtimes, memory exhaustion and failed native bridges.
 ERROR_CATALOGUE = {
     "E001": "Unquoted Text", "E002": "Bare Variable Name", "E003": "Missing Value",
     "E004": "Unfinished Value", "E005": "Unterminated Double Quote",
@@ -74,20 +78,25 @@ ERROR_CATALOGUE = {
     "E073": "Unknown Actor", "E074": "Unknown Image", "E075": "Sprite Not Defined",
     "E076": "Cannot Delete A Missing File", "E077": "Cannot Delete The File",
     "E078": "Dangling Condition",
+    "E079": "Unrecognised Character", "E080": "Line Contains A Null Character",
+    "E081": "Unrecognised Number", "E082": "Word Is Too Long",
+    "E083": "Comment Characters Are Not E++", "E084": "Invalid Escape Sequence",
+    "E085": "The Program Is Too Large To Read", "E086": "Reserved Lexer Code",
+    "E087": "Unexpected End Of Input Inside A Value", "E088": "Note Without Brackets",
     "W001": "Text Looks Like An Equation", "W002": "Variable Name Looks Like Text",
     "W003": "Library Added But Unused", "W004": "Continued On The Next Line",
     "W005": "Number Written As Text", "W006": "Wait Can Never End Here",
     "Z001": "Colors Live In The Studio", "Z002": "Draw Is Not In E++.zip",
     "Z003": "Game Is Not In E++.zip", "Z004": "ImprovedWait Is Not In E++.zip",
     "Z005": "JavaScript Runtime Is Not In E++.zip",
-    "F001": "Lexer Received Invalid Input", "F002": "The Program Is Too Large To Lex",
-    "F003": "Unrecognised Character", "F004": "Unterminated String",
-    "F005": "Unterminated Variable Name", "F006": "Empty Variable Reference",
-    "F007": "Reserved Lexer Code", "F008": "Note Without Brackets",
-    "F009": "Line Contains A Null Character", "F010": "Unrecognised Number",
-    "F011": "Comment Characters Are Not E++", "F012": "Word Is Too Long",
-    "F013": "Unexpected End Of Input Inside A Value", "F014": "Invalid Escape Sequence",
-    "F015": "Lexer Could Not Build The Token Stream",
+    "F001": "Custom Runtime Could Not Load", "F002": "Out Of Memory",
+    "F003": "Native Bridge Failed", "F004": "Internal Invariant Broken",
+    "F005": "Runtime Rejected The Program", "F006": "Library Payload Corrupt",
+    "F007": "Runtime Timed Out", "F008": "Sandbox Breach Stopped",
+    "F009": "Runtime Crashed", "F010": "Unsupported Runtime Target",
+    "F011": "Runtime Version Mismatch", "F012": "Custom Runtime Ran Too Long",
+    "F013": "Runtime Refused The Output", "F014": "Memory Limit Reached",
+    "F015": "Lexer Runtime Unavailable",
 }
 
 
@@ -99,6 +108,16 @@ ERROR_HELP = {
     "W004": "One statement per line keeps the structure clear.",
     "W005": "Write the number without double quotes, for example: wait 2 seconds",
     "W006": "Change the condition outside the loop, or give the wait a deadline: wait at most 5 seconds until ...",
+    "E079": "E++ uses words for maths. Remove or replace this character.",
+    "E080": "Remove the invisible NUL character (it usually arrives from a binary file).",
+    "E081": "Write numbers as digits, for example 42 or 3.5.",
+    "E082": "Keep words to 256 characters or fewer.",
+    "E083": "E++ notes do not use // or #. Use: note [Your note]",
+    "E084": "E++ understands the escapes for a new line, a tab, a double quote and a backslash inside double quotes.",
+    "E085": "Split the program into smaller files, or move long data into a library.",
+    "E086": "Unterminated notes are general program errors and use E064.",
+    "E087": "Finish the value before the line or the program ends.",
+    "E088": "Write notes like this: note [Your note]",
 }
 
 
@@ -126,9 +145,16 @@ def error_name(code: str, fallback: str = "E++ Error") -> str:
     """The catalogue name for a code, so every engine prints the same heading."""
     return ERROR_CATALOGUE.get(code, fallback)
 
+# A value no E++ program can hold: "this expression is not a custom library one".
+_NOT_CUSTOM = object()
+
+
 class Interpreter:
     def __init__(self, filename: str = "<stdin>"):
         self.filename = filename
+        # Release 1.5b1 — custom libraries this run can call. Filled in by
+        # run_source from the libraries folder and from --library.
+        self.custom_libraries: Dict[str, Any] = {}
         self.vars: Dict[str, Any] = {}
         self.original_var_names: Dict[str, str] = {}
         self.libs = set()
@@ -310,6 +336,10 @@ class Interpreter:
 
         def check_value(parts):
             if not parts: return
+            # Release 1.5b1 — an expression that starts with a custom library's
+            # words is a call, and its words are not unquoted text.
+            if parts[0].type == TokenType.IDENTIFIER and self.custom_call_on(parts):
+                return
             # Mask only recognised language phrases and quoted literals; every
             # remaining identifier is unquoted text, even in a dead branch.
             positions, cursor, chunks = [], 0, []
@@ -344,6 +374,10 @@ class Interpreter:
         def check_statement(line):
             if not line: return
             first = line[0]
+            # Release 1.5b1 — a line that starts with a custom library's words
+            # is a statement, so the pre-flight check must not reject it.
+            if first.type == TokenType.IDENTIFIER and self.custom_call_on(line):
+                return
             if first.type not in allowed and not (first.type == TokenType.IDENTIFIER and first.lexeme.lower() in word_commands):
                 raise self.diagnostic("E015", "Unknown Statement", f"E++ does not recognize '{first.lexeme}' as a statement.",
                                       "Start with a command such as say, let, or if.", first.line, first.col)
@@ -522,6 +556,8 @@ class Interpreter:
                     raise self.diagnostic("E015", "Invalid Library Declaration", "Unexpected text after the library name.",
                                           'Use: add the "Math" library', line_num, declaration[j].col)
                 normalized = self.norm(lib_name)
+                # The quotes are part of the token, not the name.
+                normalized = normalized.strip().strip('"').strip("'").strip()
                 # 1.4: the Z code names the library (Z001 Colors, Z002 Draw,
                 # Z003 Game, Z004 ImprovedWait). E++.zip adds the colors aliases
                 # to this list, because the Studio really ships Colors.
@@ -533,6 +569,20 @@ class Interpreter:
                                           f"The '{lib_name}' library is available in E++ Studio, not E++.zip.",
                                           "Open the full E++ Studio to use this library.", line_num, name_token.col)
                 known = {"python", "math", "random", "strings", "text", "colors", "time", "files", "system", "console", "keyboard", "improvedwaitlite"}
+                # Release 1.5b1 — a custom library from libraries/ is a
+                # library by name, exactly like a built-in one.
+                custom_name = next((name for name in self.custom_libraries
+                                    if name.lower() == normalized), None)
+                if custom_name:
+                    self.libs.add(custom_name.lower())
+                    # A custom library's bodies may call built-in libraries;
+                    # its `uses` line declares them, so adding it adds them.
+                    for dependency in self.custom_libraries[custom_name].get("uses") or []:
+                        self.libs.add(self.norm(dependency))
+                        if self.norm(dependency) == "text":
+                            self.libs.add("strings")
+                    idx = end
+                    continue
                 if normalized not in known:
                     raise self.diagnostic("E043", "Unknown Library", f"There is no library called '{lib_name}'.",
                                           "Check the library name and spelling.", line_num, name_token.col)
@@ -1056,9 +1106,156 @@ class Interpreter:
                     print(res)
             return
 
+        # Release 1.5b1 — a custom library teaches E++ new statements.
+        if self.execute_custom_call(tokens, line_num):
+            return
+
         code = "E018" if first.type in (TokenType.KW_END, TokenType.KW_ELSE) else "E015"
         raise self.diagnostic(code, "Unknown Statement", f"E++ does not recognize '{first.lexeme}' as a statement.",
                               'Start with a command such as say, let, or if.', line_num, col_num)
+
+    # ------------------------------------------------------------------
+    # Release 1.5b1 — custom libraries
+    # ------------------------------------------------------------------
+
+    def custom_call_on(self, tokens: List[Token]):
+        """True when this line starts with a custom library statement."""
+        if not self.custom_libraries:
+            return False
+        match = self.library_words(tokens, added_only=False)
+        return bool(match and match[2] != "condition")
+
+    def library_words(self, tokens: List[Token], added_only: bool = True):
+        """The longest registered library phrase this line starts with.
+
+        Returns (library_name, phrase, kind, length) or None. With
+        ``added_only`` (the default) only libraries the program has already
+        added count, so a program that never says `add library "Dice"` still
+        reports E015. The pre-flight check passes False, because it walks the
+        program before anything runs and cannot know what is added yet.
+        """
+        import libraries as library_module
+        best = None
+        for name, definition in self.custom_libraries.items():
+            if added_only and name.lower() not in self.libs:
+                continue
+            for phrase, kind in library_module.feature_index(definition):
+                words = phrase.split()
+                if len(words) > len(tokens):
+                    continue
+                # Any word token matches, as long as its text does: `roll a die`
+                # has "a" as a keyword, and a library may use ordinary words.
+                if all(tokens[i].type not in (TokenType.STRING, TokenType.VARIABLE, TokenType.NUMBER)
+                       and tokens[i].lexeme.lower() == words[i] for i in range(len(words))):
+                    if best is None or len(words) > best[3]:
+                        best = (name, phrase, kind, len(words))
+        if best is None:
+            return None
+        name, phrase, kind, length = best
+        return name, phrase, kind, tokens[length:]
+
+    def execute_custom_call(self, tokens: List[Token], line_num: int) -> bool:
+        match = self.library_words(tokens)
+        if match is None:
+            return False
+        name, phrase, kind, rest = match
+        if kind == "condition":
+            return False   # conditions are read where a condition belongs
+        definition = self.custom_libraries[name]
+        body = (definition.get("bodies") or {}).get(phrase)
+        if not body:
+            raise self.diagnostic("F006", "Library Payload Corrupt",
+                                  f"The '{name}' library does not say what '{phrase}' does.",
+                                  "Open the library in the Studio, give this feature a body and save it again.",
+                                  line_num, tokens[0].col)
+        values = self.custom_arguments(rest, line_num)
+        import libraries as library_module
+        source = library_module.substitute_arguments(body, values)
+        saved = (self.vars.get("it"), self.vars.get("second"), self.vars.get("third"))
+        self.set_var("it", values[0] if values else "")
+        self.set_var("second", values[1] if len(values) > 1 else "")
+        self.set_var("third", values[2] if len(values) > 2 else "")
+        try:
+            sub = Interpreter(self.filename)
+            sub.vars = self.vars
+            sub.original_var_names = self.original_var_names
+            sub.libs = self.libs
+            sub.source_lines = self.source_lines
+            sub.custom_libraries = self.custom_libraries
+            sub.run_source(source)
+        finally:
+            for key, value in zip(("it", "second", "third"), saved):
+                if value is None:
+                    self.vars.pop(key, None)
+                    self.original_var_names.pop(key, None)
+                else:
+                    self.set_var(key, value)
+        return True
+
+    def eval_custom_value(self, tokens: List[Token], line: int, col: int) -> Any:
+        """A custom library function read as a value, or _NOT_CUSTOM."""
+        match = self.library_words(tokens)
+        if match is None or match[2] == "statement":
+            return _NOT_CUSTOM
+        name, phrase, kind, rest = match
+        if kind == "condition":
+            return _NOT_CUSTOM
+        body = (self.custom_libraries[name].get("bodies") or {}).get(phrase)
+        if not body:
+            raise self.diagnostic("F006", "Library Payload Corrupt",
+                                  f"The '{name}' library does not say what '{phrase}' does.",
+                                  "Open the library in the Studio, give this feature a body and save it again.",
+                                  line, tokens[0].col)
+        values = self.custom_arguments(rest, line)
+        import libraries as library_module
+        source = library_module.substitute_arguments(body, values)
+        saved = {key: self.vars.get(key) for key in ("it", "second", "third", "result")}
+        self.set_var("it", values[0] if values else "")
+        self.set_var("second", values[1] if len(values) > 1 else "")
+        self.set_var("third", values[2] if len(values) > 2 else "")
+        try:
+            sub = Interpreter(self.filename)
+            sub.vars = self.vars
+            sub.original_var_names = self.original_var_names
+            sub.libs = self.libs
+            sub.source_lines = self.source_lines
+            sub.custom_libraries = self.custom_libraries
+            sub.run_source(source)
+            return self.vars.get("result", "")
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    self.vars.pop(key, None)
+                    self.original_var_names.pop(key, None)
+                else:
+                    self.set_var(key, value)
+
+    def custom_arguments(self, tokens: List[Token], line_num: int) -> List[Any]:
+        """The values a custom call passes: split on commas and `with`."""
+        if not tokens:
+            return []
+        groups, current = [], []
+        for token in tokens:
+            if token.type == TokenType.COMMA or (token.type in (TokenType.IDENTIFIER, TokenType.KW_WITH)
+                                                 and token.lexeme.lower() == "with"):
+                if current:
+                    groups.append(current)
+                    current = []
+                continue
+            current.append(token)
+        if current:
+            groups.append(current)
+        values = []
+        for group in groups:
+            try:
+                values.append(self.eval_expr(group, line_num, group[0].col))
+            except EppDiagnosticError:
+                raise
+            except Exception as error:
+                raise self.diagnostic("E011", "Value Is Not A Number",
+                                      "The library could not read this argument: " + str(error),
+                                      'Pass a value such as "text", 12 or a variable.', line_num, group[0].col)
+        return values
 
     def execute_say(self, tokens: List[Token], line_num: int, col_num: int):
         if not tokens:
@@ -1178,7 +1375,7 @@ class Interpreter:
         return res
 
     # ------------------------------------------------------------------
-    # Release 1.5a2 — conditions can say "and", "or" and "not".
+    # Release 1.5b1 — conditions can say "and", "or" and "not".
     # ------------------------------------------------------------------
     def eval_condition(self, tokens: List[Token], line: int, col: int) -> bool:
         """Join whole conditions with and/or. `and` binds tighter than `or`,
@@ -1282,7 +1479,7 @@ class Interpreter:
         if not tokens:
             return False
 
-        # Release 1.5a2 — "not" turns one condition around; brackets group a
+        # Release 1.5b1 — "not" turns one condition around; brackets group a
         # whole condition so a reader can choose the order of and/or.
         if tokens[0].type == TokenType.KW_NOT:
             if len(tokens) == 1:
@@ -1487,6 +1684,12 @@ class Interpreter:
                 self.require_lib("Random", "Flipping coin", line, col)
             return random.choice(["heads", "tails"])
 
+        # Release 1.5b1 — a custom library function used as a value. The body
+        # runs as ordinary E++ and the value of 'result' is the answer.
+        custom_value = self.eval_custom_value(tokens, line, col)
+        if custom_value is not _NOT_CUSTOM:
+            return custom_value
+
         arg = rest_after(["square", "root", "of"])
         if arg is not None:
             self.require_lib("Math", "Square root", line, col)
@@ -1622,7 +1825,7 @@ class Interpreter:
 # ==========================================
 
 def _usage():
-    print("E++ [1.5a2] Python Direct Engine")
+    print("E++ [1.5b1] Python Direct Engine")
     print("Usage:")
     print("  python3 epp.py <file.enpp|file.enppl>             Run a program")
     print("  python3 epp.py -e '<code string>'                 Run inline code")
@@ -1634,7 +1837,13 @@ def _usage():
     print("  python3 epp.py --save <in> -o <out> [--key]       Save a project")
     print("  python3 epp.py --open <file> [--key]              Print a saved project")
     print()
-    print("1.5a2 additions:")
+    print("Custom libraries (1.5b1):")
+    print("  python3 epp.py --libraries <dir> <file>           Load libraries/*.lepp and *.cenppl first")
+    print("  python3 epp.py --library <file.lepp> [--key] <f> Load one library first")
+    print("  python3 libraries.py new <name> -o Dice.cenppl    Start a library")
+    print("  python3 libraries.py seal Dice.cenppl -o Dice.lepp")
+    print()
+    print("1.5b1 additions:")
     print("  if <condition> and <condition> then ...            Two conditions in one sentence")
     print("  if <condition> or <condition> then ...             Either one is enough")
     print("  if not <condition> then ...                        Turn a condition around")
@@ -1643,9 +1852,11 @@ def _usage():
 
 
 def _split_global_flags(args):
-    """--key and --keyring work before or after the subcommand, like the C++ CLI."""
+    """--key, --keyring and the library flags work before or after the file."""
     keyhex = None
     keyring_path = None
+    libraries = None
+    library = None
     rest = []
     i = 0
     while i < len(args):
@@ -1655,6 +1866,12 @@ def _split_global_flags(args):
             i += 2
         elif arg == "--keyring" and i + 1 < len(args):
             keyring_path = args[i + 1]
+            i += 2
+        elif arg == "--libraries" and i + 1 < len(args):
+            libraries = args[i + 1]
+            i += 2
+        elif arg in ("--library", "-l") and i + 1 < len(args):
+            library = args[i + 1] if not library else library + os.pathsep + args[i + 1]
             i += 2
         else:
             rest.append(arg)
@@ -1668,7 +1885,7 @@ def _split_global_flags(args):
                 reason="--key needs 64 hex characters (a 32-byte E++ vault key).",
                 help_msg="Copy the key from epp-keys.json, or pass --keyring that file."
             )
-    return keyhex, keyring_path, rest
+    return keyhex, keyring_path, libraries, library, rest
 
 
 def _output_path(rest, default):
@@ -1694,7 +1911,7 @@ def main():
         return
 
     try:
-        keyhex, keyring_path, rest = _split_global_flags(args)
+        keyhex, keyring_path, libraries, library, rest = _split_global_flags(args)
     except EppDiagnosticError as err:
         print(err)
         sys.exit(1)
@@ -1750,6 +1967,7 @@ def main():
     if arg == "-e" and len(rest) > 1:
         interp = Interpreter("<cli>")
         try:
+            load_libraries_into(interp, keyhex, keyring_path, libraries, library)
             interp.run_source(rest[1])
         except EppDiagnosticError as err:
             print(err)
@@ -1774,10 +1992,86 @@ def main():
 
     interp = Interpreter(filename)
     try:
+        load_libraries_into(interp, keyhex, keyring_path, libraries, library)
         interp.run_source(content)
     except EppDiagnosticError as err:
         print(err)
         sys.exit(1)
+
+
+def load_libraries_into(interp: Interpreter, keyhex=None, keyring_path=None,
+                        libraries=None, library=None):
+    """Release 1.5b1 — every library this run can call.
+
+    Libraries come from three places, and nowhere else:
+
+      libraries/     next to the program (or the E++.zip root), .lepp or .cenppl
+      --library      one file named on the command line
+      --libraries    a folder of .lepp/.cenppl files, in place of libraries/
+
+    A sealed library is opened with --key, then with every key in the keyring.
+    """
+    import libraries as library_module
+    keys = []
+    if keyhex:
+        keys.append(keyhex)
+    # The keyring is where a library key travels (the .lepp never stores it).
+    # A keyring named on the command line or by EPP_KEYRING is enough on its
+    # own; otherwise the usual epp-keys.json / keyring.json next to the
+    # program are tried.
+    for record in load_keyring(keyring_path):
+        try:
+            keys.append(base64.b64decode(record["key"]).hex())
+        except Exception:
+            continue
+    loaded = []
+
+    def add_file(path, fallback_name):
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                text = handle.read()
+            result = library_module.load_text(text, fallback_name, keys=keys)
+        except (OSError, EppDiagnosticError) as error:
+            print("note: skipped " + os.path.basename(path) + ": " + str(error), file=sys.stderr)
+            return
+        # Release 1.5b1 — a library built on another one pulls that one in.
+        uses = result["definition"].get("uses") or []
+        result["definition"]["bodies"] = library_module.feature_bodies(result["definition"])
+        interp.custom_libraries[result["name"]] = result["definition"]
+        loaded.append(result["name"])
+        return uses
+
+    if libraries:
+        # --libraries names the folder itself, so it is read exactly as given.
+        folder = libraries
+        scanned = []
+        if os.path.isdir(folder):
+            for name in sorted(os.listdir(folder), key=str.lower):
+                path = os.path.join(folder, name)
+                if not os.path.isfile(path):
+                    continue
+                if not name.lower().endswith((".lepp", ".cenppl")):
+                    continue
+                scanned.append({"name": os.path.splitext(name)[0], "file": name})
+        else:
+            print("note: no folder called " + folder, file=sys.stderr)
+    else:
+        folder = library_module.library_folder(".")
+        scanned = library_module.list_folder(".")
+    for entry in scanned:
+        # A library without its key is reported once, on stderr, so a program
+        # that does not use it still runs.
+        add_file(os.path.join(folder, entry["file"]), entry["name"])
+    named = []
+    for spec in (library or "").split(os.pathsep):
+        if spec.strip():
+            named.append(spec.strip())
+    for spec in (os.environ.get("EPP_LIBRARY") or "").split(os.pathsep):
+        if spec.strip():
+            named.append(spec.strip())
+    for path in named:
+        add_file(path, os.path.basename(path))
+    return loaded
 
 
 if __name__ == "__main__":
