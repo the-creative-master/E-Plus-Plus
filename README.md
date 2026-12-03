@@ -1,4 +1,4 @@
-# E++ 1.5b1
+# E++ 1.5b2
 
 E++ is a small, English-like programming language with a browser Studio, a C++ command-line engine and a Python runner. Write text in double quotes, variables in single quotes, and maths as numbers and words.
 
@@ -8,7 +8,29 @@ say "Hello, ", 'name'
 say 2 plus 3 times 4
 ```
 
-## What’s new in 1.5b1
+## What’s new in 1.5b2
+
+1.5b2 is a fix release for the Library Creator, and it makes the promise 1.5b1
+made actually hold: **a library you save is a library you still have.**
+
+* **The creator looks like the rest of the Studio.** 1.5b1 shipped the panel and
+  the dialog with classes that had no stylesheet rules, so it opened as an
+  unstyled sheet of fields. Every part of it now has a rule, and the dialog uses
+  the same panel, header and close button as Settings.
+* **A saved library survives a reload.** 1.5b1 kept only the `.cenppl` text and
+  no key, so after a reload `add library "Dice"` worked but `roll a die` was an
+  unknown statement. A saved library is now one record — the readable `.cenppl`,
+  the sealed `.lepp`, the key and when it was saved — and every saved library is
+  registered before your first run.
+* **You can edit and delete a library.** Each library in the list has **Edit**,
+  **Copy .cenppl**, **Download .lepp** and **Delete**. Editing reopens the same
+  form; deleting removes the words with the library.
+* **Insert works for your own libraries too.** 1.5b1's Insert button registered
+  nothing, so the line it wrote was refused at run time.
+
+Everything 1.5b1 added is still here, and the section below still describes it.
+
+## What 1.5b1 added
 
 1.5b1 is the release where **E++ learns new words you write yourself**, and where
 an error code finally means what it says.
@@ -137,7 +159,7 @@ if ('score' is 10 or 'score' is 12) and 'lives' is 3 then say "Grouped"
 
 Loops and waits read them too: `while 'n' is less than 5 and 'go' is true do`, `repeat until 'n' is 10 or 'stop' is true`, and `wait until 'ready' is true and 'count' is at least 3`. A connector with no condition after it is `E078`.
 
-### 5b. Write a library (new in 1.5b1)
+### 5b. Write a library (new in 1.5b1, fixed in 1.5b2)
 
 Open **Libraries → Library Creator**, name it, and give it features. Each feature is the words you want to type plus a small E++ body:
 
@@ -159,7 +181,7 @@ add library "Dice"
 roll a die
 ```
 
-**Saving** writes a `.cenppl` (readable, and a complete project on its own) and seals the same bytes into a `.lepp` with the key kept in this browser. **Download .cenppl** gives you the readable file; `python3 libraries.py seal Dice.cenppl` (or `npm run library -- seal Dice.cenppl`) gives you a shareable `.lepp` and prints its key.
+**Saving** writes a `.cenppl` (readable, and a complete project on its own) and seals the same bytes into a `.lepp` with the key kept in this browser — so the library is still there, with its words working, the next time you open the Studio. **Download .cenppl** and **Download .lepp** give you the two files; `python3 libraries.py seal Dice.cenppl` (or `npm run library -- seal Dice.cenppl`) does the same on the command line and prints the key.
 
 To use a `.lepp` in `E++.zip`, put it in the `libraries` folder:
 

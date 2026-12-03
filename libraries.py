@@ -415,7 +415,7 @@ def to_json(definition: Dict[str, Any]) -> str:
 # python3 libraries.py — the library creator, on the command line
 # ------------------------------------------------------------------
 
-USAGE = """E++ 1.5b1 library creator
+USAGE = """E++ 1.5b2 library creator
 
     python3 libraries.py new NAME [-o NAME.cenppl] [--description TEXT]
     python3 libraries.py check FILE.cenppl

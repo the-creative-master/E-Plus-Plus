@@ -11,7 +11,7 @@
 <a class="skip" href="#wiki-content">Skip to guide</a>
 <header class="wiki-header"><a href="index.html" class="back">← Back to Studio</a><span>THE E++ GUIDE <strong>1.4</strong></span></header>
 <main id="wiki-content" class="wiki-content">
-<h1 id="e-15b1-wiki">E++ 1.5b1 Wiki</h1>
+<h1 id="e-15b2-wiki">E++ 1.5b2 Wiki</h1>
 <p>An approachable guide to E++, from your first line to games, animated drawings and shared projects. For exact syntax and diagnostic codes, see <a href="LANGUAGE.md">LANGUAGE.md</a>.</p>
 <h2 id="contents">Contents</h2>
 <ul><li><a href="#what-is-e">What is E++?</a></li>
@@ -144,7 +144,7 @@ say the uppercase of &quot;hello&quot;</code></pre>
 <p>Other common libraries include Random, Time, Files, System and Python. The full Studio also offers Colors, Draw, Game and ImprovedWait. The ZIP has ImprovedWaitLite rather than ImprovedWait and does not contain Colors, Draw or Game. A missing declaration reports <code>E301</code>; a library not in that build reports <code>E302</code>.</p>
 <p>To add a <code>.lepp</code> library you were given, put it in the <code>libraries</code> folder of <code>E++.zip</code>, or import it in the Studio, where it is kept in this browser. <code>add library &quot;Name&quot;</code> finds it there and nowhere else. A sealed <code>.lepp</code> needs its key: the Studio looks in its keyring, and the CLI takes <code>--key HEX</code> or <code>--keyring epp-keys.json</code>.</p>
 <h2 id="tutorial-write-your-own-library">Tutorial: write your own library</h2>
-<p>New in 1.5b1. A library is a set of words you choose, each backed by a small E++ body.</p>
+<p>New in 1.5b1, and repaired in 1.5b2. A library is a set of words you choose, each backed by a small E++ body.</p>
 <p>Open <strong>Libraries → Library Creator</strong>, give it a name, and fill in one feature per row:</p>
 <table>
 <thead><tr><th>Words</th><th>Kind</th><th>Body</th></tr></thead>
@@ -153,7 +153,7 @@ say the uppercase of &quot;hello&quot;</code></pre>
 <tr><td><code>double it</code></td><td>function</td><td><code>let &#x27;result&#x27; be it times 2</code></td></tr>
 </tbody>
 </table>
-<p><strong>Save</strong> seals it and keeps its key in this browser, so <code>add library &quot;Dice&quot;</code> works straight away:</p>
+<p><strong>Save</strong> seals it and keeps the key with it in this browser, so <code>add library &quot;Dice&quot;</code> works straight away, and still works after a reload:</p>
 <pre><code>add library &quot;Dice&quot;
 roll a die</code></pre>
 <p>Two files come out of the creator:</p>
@@ -162,6 +162,7 @@ roll a die</code></pre>
 <li><strong><code>.lepp</code></strong> — the same library sealed, for sharing without showing its source. It needs its key, and it belongs in the <code>libraries</code> folder.</li>
 </ul>
 <p>The four kinds behave differently: a <strong>statement</strong> is a command, a <strong>function</strong> sets <code>&#x27;result&#x27;</code> and gives it back, a <strong>condition</strong> is read inside <code>if</code>, <code>while</code>, <code>repeat until</code> or <code>wait until</code>, and a <strong>value</strong> is read where a value belongs. A body shares the program&#x27;s scope, so it sees the program&#x27;s variables.</p>
+<p>Each library in the list has <strong>Insert</strong> (write its <code>add</code> line), <strong>Edit</strong> (reopen it in the form), <strong>Copy .cenppl</strong>, <strong>Download .lepp</strong> and <strong>Delete</strong>. Deleting removes the library and its words; a <code>.lepp</code> you already downloaded is a separate file and is not touched.</p>
 <p>A first word that E++ already uses (<code>say</code>, <code>let</code>, <code>if</code>, …) is refused: the built-in would always win. On the command line, <code>python3 libraries.py new Dice</code> starts one, <code>add-feature</code> adds a feature, <code>check</code> validates it and <code>seal</code> makes the <code>.lepp</code>. The JavaScript twin does the same without Python: <code>node tools/build-library.mjs</code>, or <code>npm run library --</code>.</p>
 <h2 id="the-offline-studio">The offline Studio</h2>
 <p><code>offline.html</code> is the whole Studio in one file. Styles, scripts and the example libraries are inlined, so it needs no server and makes no network requests. Copy it anywhere, a USB stick, a machine with no internet or a <code>file://</code> path, and everything works: the editor, <strong>Run code</strong>, the tutorials and the Library Creator. <code>E++.zip</code> ships it next to <code>index.html</code>.</p>

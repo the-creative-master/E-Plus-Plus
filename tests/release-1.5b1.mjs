@@ -473,22 +473,27 @@ console.log('\n1.5b1: Run code in the Studio runs a custom library');
 // ------------------------------------------------------------------
 console.log('\n1.5b1: the release ships as one piece');
 {
-  assert.equal(EPP.VERSION, '1.5b1');
-  assert.match(read('README.md'), /^# E\+\+ 1\.5b1/m);
-  assert.match(read('LANGUAGE.md'), /\(1\.5b1\)/);
-  assert.match(read('WIKI.md'), /^# E\+\+ 1\.5b1 Wiki/m);
-  assert.match(read('news.html'), /RELEASE 1\.5b1/);
-  assert.match(read('index.html'), /const DEFAULTS_VERSION = '1\.5b1';/);
-  assert.match(read('src/main.cpp'), /E\+\+ Programming Language \[1\.5b1\]/);
-  assert.match(read('epp.py'), /E\+\+ \[1\.5b1\] Python Direct Engine/);
-  assert.match(read('lexer.py'), /1\.5b1 Lexer module loaded/);
-  assert.match(read('wiki.html'), /E\+\+ 1\.5b1 Wiki/);
+  // 1.5b2 builds on this release, so the version is whatever ships now: check
+  // that every surface agrees with the engine, not a hard-coded number.
+  const version = EPP.VERSION;
+  assert.match(version, /^1\.5b\d+$/, 'the engine reports a 1.5 beta version');
+  const stamp = new RegExp(version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  assert.match(read('README.md'), new RegExp('^# E\\+\\+ ' + version + '$', 'm'));
+  assert.ok(read('LANGUAGE.md').includes('(' + version + ')'), 'LANGUAGE.md says ' + version);
+  assert.match(read('WIKI.md'), new RegExp('^# E\\+\\+ ' + version + ' Wiki$', 'm'));
+  assert.ok(read('news.html').includes('aria-label="E++ ' + version + ' release"'), 'news.html says ' + version);
+  assert.ok(read('index.html').includes("const DEFAULTS_VERSION = '" + version + "';"));
+  assert.ok(read('src/main.cpp').includes('E++ Programming Language [' + version + ']'));
+  assert.ok(read('epp.py').includes('E++ [' + version + '] Python Direct Engine'));
+  assert.ok(read('lexer.py').includes(version + ' Lexer module loaded'));
+  assert.ok(read('wiki.html').includes('E++ ' + version + ' Wiki'));
+  assert.ok(stamp.test(version));
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.5.4');
+  assert.match(pkg.version, /^1\.5\.\d+$/);
   assert.ok(pkg.scripts.test.includes('release-1.5b1.mjs'));
   assert.ok(pkg.scripts.offline.includes('build-offline-studio'));
-  assert.match(read('CMakeLists.txt'), /project\(EPlusPlus VERSION 1\.5\.4/);
-  ok('README, reference, wiki, news, Studio, engines, CMake and package all say 1.5b1');
+  assert.ok(read('CMakeLists.txt').includes('project(EPlusPlus VERSION ' + pkg.version));
+  ok('README, reference, wiki, news, Studio, engines, CMake and package all say ' + version);
 
   // The docs describe the new pieces, not just the version.
   const reference = read('LANGUAGE.md');

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-E++ (E-Plus-Plus) 1.5b1 Lexer and Subsystem
+E++ (E-Plus-Plus) 1.5b2 Lexer and Subsystem
 Written in Python for direct execution and runtime integration.
 
 This module is the Python engine's front door: epp.py imports the lexer,
@@ -31,7 +31,7 @@ import html
 from enum import Enum, auto
 from typing import List, Optional, Tuple, Dict, Any
 
-EPP_LEXER_VERSION = "1.5b1"
+EPP_LEXER_VERSION = "1.5b2"
 
 # ==========================================
 # Release 1.2 project files
@@ -1185,7 +1185,7 @@ def _parse_options(argv: List[str]) -> Tuple[str, List[str], Dict[str, Any]]:
     return command, positionals, options
 
 
-_USAGE = """E++ 1.5b1 lexer tool
+_USAGE = """E++ 1.5b2 lexer tool
 
 Usage:
   python3 lexer.py FILE.enpp                 print the tokens (legacy form)
@@ -1206,7 +1206,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     """Runs the lexer tool; returns a process exit code."""
     args = list(sys.argv[1:] if argv is None else argv)
     if not args:
-        print("E++ 1.5b1 Lexer module loaded.")
+        print("E++ 1.5b2 Lexer module loaded.")
         return 0
     try:
         command, positionals, options = _parse_options(args)
@@ -1287,7 +1287,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # tokens / check / stats / highlight, plus the legacy bare-file form.
     if not positionals:
-        print("E++ 1.5b1 Lexer module loaded.")
+        print("E++ 1.5b2 Lexer module loaded.")
         return 0
     path = positionals[0]
     try:

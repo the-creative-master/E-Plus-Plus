@@ -1059,30 +1059,104 @@ html.terminal-mode #drawPane canvas,
 html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 28px); }
 @media (prefers-reduced-motion: reduce) { html.terminal-mode .terminal-mode-input { scroll-behavior: auto; } }
 
-/* ------------------------------------------------------------------
- * Release 1.5b1 — custom library creator
- * ------------------------------------------------------------------ */
-.creator-heading { margin: 18px 0 6px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
-.creator-heading .head-sub { color: var(--text-dim, #8b95a5); font-weight: 400; }
-.creator-card { border-style: dashed; }
-.custom-library-list { display: flex; flex-direction: column; gap: 8px; }
-.custom-library-card { border-left: 3px solid var(--accent, #6ee7b7); }
+/* ==================================================================
+   1.5b2 — the custom library creator.
 
-.library-form { display: flex; flex-direction: column; gap: 10px; min-width: min(680px, 92vw); }
-.library-grid { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
-.library-wide { display: block; }
-.library-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim, #8b95a5); }
-.library-form input[type="text"], .library-form textarea, .library-form select {
-  font: inherit; text-transform: none; letter-spacing: normal;
-  background: var(--bg-input, #11151c); color: var(--text, #e6e9ef);
-  border: 1px solid var(--border, #2a3240); border-radius: 6px; padding: 7px 9px;
+   1.5b1 shipped this dialog with classes that had no rules (`.epp-dialog`,
+   `.dialog-head`, `.dialog-close`, `.library-keys`), so it opened as an
+   unstyled sheet: fields stacked with no frame, and the buttons adrift. It
+   now uses the same shell as Settings and Edit Studio — same panel, same
+   header, same close button — and every class below has a rule.
+   ================================================================== */
+.creator-heading {
+  margin: 20px 0 6px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff14;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
 }
-.library-form textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; resize: vertical; }
-.library-features-head { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-.library-features { display: flex; flex-direction: column; gap: 10px; max-height: 40vh; overflow: auto; padding-right: 2px; }
-.library-feature { border: 1px solid var(--border, #2a3240); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-.library-feature-top { display: grid; grid-template-columns: 1fr 120px auto; gap: 6px; }
-.library-status { min-height: 18px; font-size: 13px; }
-.library-status-ok { color: var(--accent, #6ee7b7); }
-.library-status-error { color: #f87171; }
-.dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.creator-heading .head-sub { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.creator-card { border-style: dashed; border-color: #6a6183; }
+.creator-card p { color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+.custom-library-list { display: flex; flex-direction: column; gap: 9px; margin: 10px 0; }
+.custom-library-card { border-left: 3px solid var(--accent); }
+.custom-library-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; }
+.custom-library-card h3 span { color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.custom-library-card p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.custom-library-card .custom-library-words { color: #c4bcd8; font-family: var(--mono); font-size: 10.5px; }
+.custom-library-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.custom-library-empty { margin: 6px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+/* The dialog shell: the same panel as Settings, so it cannot look broken. */
+.library-dialog {
+  box-sizing: border-box;
+  width: min(680px, calc(var(--studio-width, 100vw) - 32px));
+  max-height: min(820px, calc(var(--studio-height, 100vh) - 32px));
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid #5c5376;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #29243d, #171a2a);
+  color: #f2effb;
+  box-shadow: 0 24px 80px #000a, inset 0 1px #ffffff18;
+}
+.library-dialog[open] { display: flex; flex-direction: column; }
+.library-dialog::backdrop { background: #070711bb; backdrop-filter: blur(5px); }
+
+.library-form { display: flex; flex-direction: column; gap: 11px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.library-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.library-head h2 { margin: 4px 0 4px; font-size: 22px; letter-spacing: -.02em; }
+.library-head p { margin: 0; max-width: 46ch; color: #aaaabd; font-size: 12px; line-height: 1.55; }
+.library-kicker { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.library-close { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border: 1px solid #6a6183; border-radius: 9px; background: #ffffff0d; color: #d9d4e8; font-size: 14px; line-height: 1; }
+.library-close:hover { background: #ffffff1c; color: #fff; }
+
+.library-grid { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+.library-wide { display: block; }
+.library-form label { display: flex; flex-direction: column; gap: 5px; color: #a9a3bb; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.library-form label small { color: #8b849e; font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.library-form input[type="text"], .library-form textarea, .library-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #4c4660;
+  border-radius: 8px;
+  background: #121320e0;
+  color: #f2effb;
+  font: inherit;
+  font-size: 12.5px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.library-form input[type="text"]:focus, .library-form textarea:focus, .library-form select:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.library-form textarea { resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.55; }
+.library-form input::placeholder, .library-form textarea::placeholder { color: #6f6a84; }
+.library-key input { font-family: var(--mono); font-size: 11.5px; }
+
+.library-features-head { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; color: #a9a3bb; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.library-features { display: flex; flex-direction: column; gap: 9px; max-height: 38vh; overflow-y: auto; padding: 2px 4px 2px 2px; }
+.library-feature { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid #443e58; border-radius: 10px; background: #ffffff06; }
+.library-feature-top { display: grid; grid-template-columns: minmax(0, 1fr) 116px auto; gap: 7px; }
+.library-feature-remove { white-space: nowrap; }
+
+.library-status { min-height: 18px; margin: 0; color: #b5aec8; font-size: 12px; line-height: 1.5; }
+.library-status-ok { color: var(--accent); }
+.library-status-error { color: #fca5a5; }
+
+.library-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; padding-top: 8px; border-top: 1px solid #ffffff14; }
+.library-actions .btn-accent { margin-left: auto; }
+
+@media (max-width: 640px) {
+  .library-dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); padding: 16px; }
+  .library-grid { grid-template-columns: 1fr; }
+  .library-feature-top { grid-template-columns: 1fr; }
+  .library-actions { justify-content: stretch; }
+  .library-actions .btn, .library-actions .btn-accent { flex: 1 1 45%; margin-left: 0; }
+}

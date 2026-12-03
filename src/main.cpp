@@ -10,7 +10,7 @@
 
 void print_banner() {
     std::cout << "=========================================================\n";
-    std::cout << "   E++ Programming Language [1.5b1]               \n";
+    std::cout << "   E++ Programming Language [1.5b2]               \n";
     std::cout << "   \"Looks like English, feels like english, and is english\"\n";
     std::cout << "=========================================================\n";
 }
@@ -40,7 +40,7 @@ void print_help() {
     std::cout << "  say the square root of 2\n";
     std::cout << "  add the \"Files\" library\n";
     std::cout << "  delete the file \"notes.txt\"\n";
-    std::cout << "\n1.5b1 conditions:\n";
+    std::cout << "\n1.5b2 conditions:\n";
     std::cout << "  if 'score' is at least 10 and 'lives' is greater than 0 then say \"Play\"\n";
     std::cout << "  if 'day' is \"Saturday\" or 'day' is \"Sunday\" then say \"Weekend\"\n";
     std::cout << "  if not 'ready' then say \"Not yet\"\n";
