@@ -85,7 +85,9 @@ console.log('Parser / AST');
   assert.equal(ast.body[0].type, 'Define');
   assert.equal(ast.body[0].value.type, 'Binary');
   ok('builds AST nodes for Define + maths');
-  assert.equal(EPP.VERSION, '1.5b1');
+  // The version is whatever this checkout ships; the point is that the parser
+  // and the engine agree about it, not that it is one particular string.
+  assert.match(EPP.VERSION, /^1\.5b\d+$/);
   const versionAst = EPP.Parser.parse("let 'Eversion' be the version of E++");
   assert.equal(versionAst.body[0].type, 'Define');
   assert.equal(versionAst.body[0].value.type, 'Literal');
@@ -1545,9 +1547,10 @@ console.log('\nRelease 1.2.1: typing keeps its keys');
   assert.ok(/api\.fetchIdeas\(/.test(page), 'the panel reads the public list, not a local one');
 
   // The version the page announces matches this release everywhere it shows.
-  assert.ok(page.includes('<title>E++ Studio | 1.5b1</title>'), 'the tab title is 1.5b1');
-  assert.ok(page.includes('class="build-badge">1.5b1<'), 'the header badge is 1.5b1');
-  assert.ok(page.includes("const DEFAULTS_VERSION = '1.5b1'"), 'new examples are added without overwriting existing files');
+  const studioVersion = EPP.VERSION;
+  assert.ok(page.includes('<title>E++ Studio | ' + studioVersion + '</title>'), 'the tab title is ' + studioVersion);
+  assert.ok(page.includes('class="build-badge">' + studioVersion + '<'), 'the header badge is ' + studioVersion);
+  assert.ok(page.includes("const DEFAULTS_VERSION = '" + studioVersion + "'"), 'the Studio defaults agree with the engine');
   assert.ok(page.includes("epp_idea_draft_1_2_1"), 'existing idea drafts remain available');
   assert.match(page, /for="terminalMode"[\s\S]*?Terminal mode[\s\S]*?id="terminalMode"/,
     'Settings exposes the persistent Terminal mode toggle');
@@ -1585,13 +1588,16 @@ console.log('\nRelease 1.2.1: typing keeps its keys');
   assert.match(page, /studio-customize\.js\?v=1\.4-epp-repl-4/,
     'the evaluator-backed terminal script bypasses previously cached shell-only code');
   const releaseNews = readFileSync(join(root, 'news.html'), 'utf8');
+  // The newest release is first, and every earlier entry stays beneath it.
+  const newest = releaseNews.indexOf('RELEASE ' + EPP.VERSION + '</span>');
   const release152 = releaseNews.indexOf('RELEASE 1.5b1</span>');
   const release151 = releaseNews.indexOf('RELEASE 1.5a1</span>');
   const release14 = releaseNews.indexOf('RELEASE 1.4</span>');
   const releaseRc1 = releaseNews.indexOf('RELEASE 1.4rc1</span>');
   const releaseB1 = releaseNews.indexOf('RELEASE 1.4b1</span>');
+  assert.ok(newest === 0 || newest < release152, EPP.VERSION + ' is newest in News');
   assert.ok(release152 >= 0 && release152 < release151 && release151 < release14 && release14 < releaseRc1 && releaseRc1 < releaseB1,
-    '1.5b1 is newest, and every earlier News entry stays archived beneath it');
+    'every earlier News entry stays archived beneath the newest one');
   for (const screenshot of ['news-terminal-1.4.jpg', 'news-showcase-1.4.jpg']) {
     assert.ok(releaseNews.includes('assets/' + screenshot), 'the 1.4 News section includes ' + screenshot);
     assert.ok(readFileSync(join(root, 'assets', screenshot)).length > 1000, screenshot + ' is present');

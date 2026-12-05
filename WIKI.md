@@ -1,4 +1,4 @@
-# E++ 1.5b1 Wiki
+# E++ 1.5b2 Wiki
 
 An approachable guide to E++, from your first line to games, animated drawings and shared projects. For exact syntax and diagnostic codes, see [LANGUAGE.md](LANGUAGE.md).
 
@@ -220,7 +220,7 @@ To add a `.lepp` library you were given, put it in the `libraries` folder of `E+
 
 ## Tutorial: write your own library
 
-New in 1.5b1. A library is a set of words you choose, each backed by a small E++ body.
+New in 1.5b1, and repaired in 1.5b2. A library is a set of words you choose, each backed by a small E++ body.
 
 Open **Libraries → Library Creator**, give it a name, and fill in one feature per row:
 
@@ -229,7 +229,7 @@ Open **Libraries → Library Creator**, give it a name, and fill in one feature 
 | `roll a die` | statement | `let 'die' be a random number between 1 and 6` / `say "You rolled ", 'die'` |
 | `double it` | function | `let 'result' be it times 2` |
 
-**Save** seals it and keeps its key in this browser, so `add library "Dice"` works straight away:
+**Save** seals it and keeps the key with it in this browser, so `add library "Dice"` works straight away — and still works after a reload:
 
 ```text
 add library "Dice"
@@ -242,6 +242,8 @@ Two files come out of the creator:
 - **`.lepp`** — the same library sealed, for sharing without showing its source. It needs its key, and it belongs in the `libraries` folder.
 
 The four kinds behave differently: a **statement** is a command, a **function** sets `'result'` and gives it back, a **condition** is read inside `if`/`while`/`repeat until`/`wait until`, and a **value** is read where a value belongs. A body shares the program's scope, so it sees the program's variables.
+
+Each library in the list has **Insert** (write its `add` line), **Edit** (reopen it in the form), **Copy .cenppl**, **Download .lepp** and **Delete**. Deleting removes the library and its words; a `.lepp` you already downloaded is a separate file and is not touched.
 
 A first word that E++ already uses (`say`, `let`, `if`, …) is refused: the built-in would always win. On the command line, `python3 libraries.py new Dice` starts one, `add-feature` adds a feature, `check` validates it and `seal` makes the `.lepp`. The JavaScript twin does the same without Python: `node tools/build-library.mjs …`, or `npm run library -- …`.
 

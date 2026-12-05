@@ -1,4 +1,4 @@
-# E++ 1.5b1 examples
+# E++ 1.5b2 examples
 
 Twelve short programs, each one teaching a part of the language. Every file runs
 in the native engine (`./epp file.enpp`) and the Python engine
@@ -17,7 +17,7 @@ in the native engine (`./epp file.enpp`) and the Python engine
 | `09_strings_library.enppl` | The Strings library: length, case, reverse, letters and trim. |
 | `10_saved_project.enpp` | A sealed project file, opened with `epp-keys.json`. |
 | `11_studio_showcase.enppl` | The full Studio: Draw, Game, Keyboard and every library at once. |
-| `12_compound_conditions.enpp` | **`and`, `or` and `not`** (new in 1.5b1) in `if`, `while`, `repeat until` and `wait until`, plus bracketed groups. |
+| `12_compound_conditions.enpp` | **`and`, `or` and `not`** (new in 1.5a2) in `if`, `while`, `repeat until` and `wait until`, plus bracketed groups. |
 
 `10_saved_project.enpp` is not readable text — it is a sealed project, and
 `epp-keys.json` holds the key that opens it:
@@ -29,3 +29,7 @@ python3 epp.py --keyring examples/epp-keys.json examples/10_saved_project.enpp
 
 `11_studio_showcase.enppl` needs the full Studio (`index.html`); `E++.zip` and
 the command-line engines leave it out, because Draw and Game are Studio-only.
+
+## Custom libraries
+
+`libraries/Dice.cenppl` is the readable example and `libraries/Dice.lepp` is the same library sealed. Opening the Studio creates your own in **Libraries → Library Creator**; `add library "Dice"` finds one in the `libraries` folder, or one saved in this browser.

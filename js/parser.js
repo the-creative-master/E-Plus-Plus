@@ -1989,14 +1989,14 @@
         var versionName = this.peek(3);
         if (versionName && versionName.type === 'WORD' && versionName.value.toLowerCase() === 'e++') {
           this.advance(); this.advance(); this.advance(); this.advance();
-          return EPP.AST.Literal(EPP.VERSION || '1.5b1', t);
+          return EPP.AST.Literal(EPP.VERSION || '1.5b2', t);
         }
         // Accept token streams from the native lexer, which represents the
         // two plus signs as punctuation instead of one E++ word.
         if (versionName && versionName.type === 'WORD' && versionName.value.toLowerCase() === 'e' &&
             this.peek(4) && this.peek(4).value === '+' && this.peek(5) && this.peek(5).value === '+') {
           for (var vi = 0; vi < 6; vi += 1) this.advance();
-          return EPP.AST.Literal(EPP.VERSION || '1.5b1', t);
+          return EPP.AST.Literal(EPP.VERSION || '1.5b2', t);
         }
       }
 

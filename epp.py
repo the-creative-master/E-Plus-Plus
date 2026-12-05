@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-E++ (E-Plus-Plus) 1.5b1 Direct Python Runtime & Engine
+E++ (E-Plus-Plus) 1.5b2 Direct Python Runtime & Engine
 Uses the native Python lexer to run E++ and Python code directly, including
 project files saved by the Studio.
 """
@@ -1825,7 +1825,7 @@ class Interpreter:
 # ==========================================
 
 def _usage():
-    print("E++ [1.5b1] Python Direct Engine")
+    print("E++ [1.5b2] Python Direct Engine")
     print("Usage:")
     print("  python3 epp.py <file.enpp|file.enppl>             Run a program")
     print("  python3 epp.py -e '<code string>'                 Run inline code")
@@ -1837,13 +1837,13 @@ def _usage():
     print("  python3 epp.py --save <in> -o <out> [--key]       Save a project")
     print("  python3 epp.py --open <file> [--key]              Print a saved project")
     print()
-    print("Custom libraries (1.5b1):")
+    print("Custom libraries (1.5b2):")
     print("  python3 epp.py --libraries <dir> <file>           Load libraries/*.lepp and *.cenppl first")
     print("  python3 epp.py --library <file.lepp> [--key] <f> Load one library first")
     print("  python3 libraries.py new <name> -o Dice.cenppl    Start a library")
     print("  python3 libraries.py seal Dice.cenppl -o Dice.lepp")
     print()
-    print("1.5b1 additions:")
+    print("1.5b2 additions:")
     print("  if <condition> and <condition> then ...            Two conditions in one sentence")
     print("  if <condition> or <condition> then ...             Either one is enough")
     print("  if not <condition> then ...                        Turn a condition around")

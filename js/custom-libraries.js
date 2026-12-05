@@ -517,11 +517,21 @@
   }
 
   /**
-   * The libraries this browser has saved, ready to list. A saved library is
-   * stored as its .cenppl source in localStorage and sealed with the key in
-   * IndexedDB, so it survives a reload without a server.
+   * The libraries this browser has saved, ready to list.
+   *
+   * Release 1.5b2 — a saved library is a record, not just its text:
+   *
+   *   cenppl   the readable .cenppl, so the Creator can reopen and edit it
+   *   lepp     the same library sealed, so it can be exported without asking
+   *   key      the key that opens that .lepp, kept in this browser
+   *   savedAt  when it was saved
+   *
+   * 1.5b1 stored only the text under one key per name, which lost the key on
+   * reload. Now a saved library is reopened from this record, so its words run
+   * again after a reload without keeping a copy of the file anywhere else.
    */
   var STORAGE_PREFIX = 'epp.library.';
+  var CATALOGUE_KEY = 'epp.libraries.v2';
 
   function storage() {
     try {
@@ -532,32 +542,109 @@
     }
   }
 
-  function saveLocal(name, cenpplText) {
+  /** One record per saved library, newest saved last. */
+  function catalogue() {
+    var store = storage();
+    if (!store) return {};
+    var raw = store.getItem(CATALOGUE_KEY);
+    var parsed = null;
+    try { parsed = raw ? JSON.parse(raw) : null; } catch (error) { parsed = null; }
+    if (parsed && typeof parsed === 'object') return parsed;
+    return migrate();
+  }
+
+  /** 1.5b1 saved bare .cenppl text; take it into the new record shape. */
+  function migrate() {
+    var store = storage();
+    var found = {};
+    if (!store) return found;
+    var legacy = [];
+    for (var i = 0; i < store.length; i += 1) {
+      var key = store.key(i);
+      if (key && key.indexOf(STORAGE_PREFIX) === 0) legacy.push(key.slice(STORAGE_PREFIX.length));
+    }
+    legacy.forEach(function (name) {
+      var text = store.getItem(STORAGE_PREFIX + name);
+      if (!text) return;
+      found[name] = { name: name, cenppl: text, lepp: '', key: '', savedAt: '' };
+      store.removeItem(STORAGE_PREFIX + name);
+    });
+    if (legacy.length) writeCatalogue(found);
+    return found;
+  }
+
+  function writeCatalogue(records) {
     var store = storage();
     if (!store) return false;
-    store.setItem(STORAGE_PREFIX + name, cenpplText);
+    try {
+      store.setItem(CATALOGUE_KEY, JSON.stringify(records));
+      return true;
+    } catch (error) {
+      // A full quota must not lose the library in memory: the caller still has
+      // the record, and says so in the dialog.
+      return false;
+    }
+  }
+
+  /** Saves (or replaces) one library. Returns the record, or null with no storage. */
+  function saveRecord(record) {
+    var store = storage();
+    if (!store) return null;
+    var records = catalogue();
+    var name = String(record.name || '').trim();
+    if (!name) return null;
+    records[name] = {
+      name: name,
+      cenppl: String(record.cenppl || ''),
+      lepp: String(record.lepp || ''),
+      key: String(record.key || ''),
+      savedAt: new Date().toISOString()
+    };
+    writeCatalogue(records);
+    return records[name];
+  }
+
+  /** The record for one saved library, or null. */
+  function readRecord(name) {
+    var records = catalogue();
+    return records[String(name || '').trim()] || null;
+  }
+
+  /** Every saved library, newest first. */
+  function listRecords() {
+    var records = catalogue();
+    return Object.keys(records)
+      .map(function (name) { return records[name]; })
+      .filter(function (record) { return record && (record.cenppl || record.lepp); })
+      .sort(function (a, b) { return String(b.savedAt || '').localeCompare(String(a.savedAt || '')); });
+  }
+
+  function removeRecord(name) {
+    var store = storage();
+    if (!store) return false;
+    var records = catalogue();
+    delete records[String(name || '').trim()];
+    writeCatalogue(records);
     return true;
   }
 
+  // The 1.5b1 calls, kept so nothing that used them breaks: they are the text
+  // of one record rather than a bare string.
+  function saveLocal(name, cenpplText) {
+    return !!saveRecord({ name: name, cenppl: cenpplText });
+  }
+
   function readLocal(name) {
-    var store = storage();
-    return store ? store.getItem(STORAGE_PREFIX + name) : null;
+    var record = readRecord(name);
+    return record ? record.cenppl : null;
   }
 
   function listLocal() {
-    var store = storage();
-    if (!store) return [];
-    var names = [];
-    for (var i = 0; i < store.length; i++) {
-      var key = store.key(i);
-      if (key && key.indexOf(STORAGE_PREFIX) === 0) names.push(key.slice(STORAGE_PREFIX.length));
-    }
-    return names.sort();
+    return listRecords().map(function (record) { return record.name; });
   }
 
   function removeLocal(name) {
-    var store = storage();
-    if (store) store.removeItem(STORAGE_PREFIX + name);
+    return removeRecord(name);
   }
 
   var CustomLibraries = {
@@ -579,6 +666,10 @@
     remembered: remembered,
     defaultKeyring: defaultKeyring,
     RESERVED_STARTS: RESERVED_STARTS,
+    saveRecord: saveRecord,
+    readRecord: readRecord,
+    listRecords: listRecords,
+    removeRecord: removeRecord,
     saveLocal: saveLocal,
     readLocal: readLocal,
     listLocal: listLocal,

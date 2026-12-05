@@ -2,13 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>E++ News | 1.5b1</title>
+  <title>E++ News | 1.5b2</title>
   <link rel="stylesheet" href="css/news.css?v=1.4">
 </head>
 <body>
-  <header class="news-top"><a href="index.html" class="news-back">← <span>Back to Studio</span></a><span class="news-brand">E<span>++</span> <b>STUDIO / NEWS</b></span><span class="news-version">1.5b1 · RELEASE</span></header>
+  <header class="news-top"><a href="index.html" class="news-back">← <span>Back to Studio</span></a><span class="news-brand">E<span>++</span> <b>STUDIO / NEWS</b></span><span class="news-version">1.5b2 · RELEASE</span></header>
   <main class="news-main">
-    <section class="news-current" aria-label="E++ 1.5b1 release">
+    <section class="news-current" aria-label="E++ 1.5b2 release">
+      <div class="news-kicker"><span></span> RELEASE 1.5b2</div>
+      <h1>The library<br><em>you keep.</em></h1>
+      <p class="news-intro">1.5b1 taught E++ to learn your words. 1.5b2 makes sure it does not forget them. The Library Creator had three real defects: it opened as an unstyled sheet of fields, a saved library lost its key on reload so its words stopped running, and there was no way to edit or delete one. All three are fixed, and the list now tells you what each library teaches.</p>
+      <div class="release-meta"><span>✦ &nbsp; RELEASE 1.5b2</span><span>FIX RELEASE</span></div>
+      <div class="news-grid">
+        <article><span class="article-number">01 / STYLED</span><h2>The menu looks like the Studio.</h2><p>1.5b1 shipped the panel and the dialog with class names that had no stylesheet rules, so the form rendered as loose text with no frame. Every part of it has a rule now, and the dialog uses the same panel, header and close button as Settings — phone layout included.</p></article>
+        <article><span class="article-number">02 / KEPT</span><h2>A saved library is still there.</h2><p>A saved library is now one record: the readable <code>.cenppl</code>, the sealed <code>.lepp</code>, the key, and when it was saved. Every saved library is registered before your first run, so <code>add library &quot;Dice&quot;</code> and <code>roll a die</code> both work in a fresh tab.</p></article>
+        <article><span class="article-number">03 / EDIT AND DELETE</span><h2>Yours to change.</h2><p>Each library in the list has <strong>Insert</strong>, <strong>Edit</strong>, <strong>Copy .cenppl</strong>, <strong>Download .lepp</strong> and <strong>Delete</strong>. Editing reopens the same form with the key filled in; deleting takes the words with it.</p></article>
+        <article><span class="article-number">04 / NO LOST SAVES</span><h2>1.5b1 files still open.</h2><p>A library saved by 1.5b1 is read and moved into the new shape the first time the Studio opens, so nothing you made in the last release is stranded. The command-line tools are unchanged.</p></article>
+      </div>
+      <div class="news-bottom"><div><span class="article-number">WHAT IT LOOKS LIKE</span><h2>Name it once. Use it forever.</h2><p>The creator is the same four-row form; it now opens with a frame, saves its key, and comes back after a reload:</p></div><div class="news-figure-block"><pre class="news-code">add library &quot;Dice&quot;
+roll a die
+let 'n' be double it 21
+say 'n'</pre></div></div>
+      <div class="news-bottom"><div><span class="article-number">AND THE DETAIL</span><h2>Why it broke.</h2><p>1.5b1 wrote the library text to one key per name and dropped the key it had just made, so the sealed copy could never be opened again. It also never registered saved libraries on boot — only the one you had just saved in that tab. Both are fixed in <code>js/custom-libraries.js</code>, and <code>tests/release-1.5b2.mjs</code> drives the real page: create, save, insert, run, reload, delete.</p></div><div class="news-figure-block"><pre class="news-code">epp.library.Dice        (1.5b1: text only)
+epp.libraries.v2        (1.5b2: cenppl + lepp + key)</pre></div></div>
+    </section>
+
+    <section class="news-archive" aria-label="E++ 1.5b1 previous release">
       <div class="news-kicker"><span></span> RELEASE 1.5b1</div>
       <h1>Your own<br><em>words.</em></h1>
       <p class="news-intro">E++ 1.5b1 lets you write a library instead of only adding one. The Studio grows a <strong>Library Creator</strong>: give a library a name, give it a few features, write one small E++ body for each, and <code>add library "Dice"</code> starts working — in the Studio, the JavaScript core, <code>epp.py</code> and the native engine alike. A library saves as a readable <code>.cenppl</code> and travels as a sealed <code>.lepp</code>. And <code>F</code> codes finally mean what an F code should: the engine broke, not you.</p>

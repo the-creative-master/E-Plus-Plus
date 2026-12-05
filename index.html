@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>E++ Studio | 1.5b1</title>
+<title>E++ Studio | 1.5b2</title>
 <link rel="stylesheet" href="css/ide.css?v=1.4-phone">
 <style>
   /* Color classes for Terminal */
@@ -370,7 +370,7 @@
   <div class="brand">
     <div class="logo" aria-hidden="true">E<span>++</span></div>
     <div>
-      <h1>E++ <span>Studio</span> <span class="build-badge">1.5b1</span></h1>
+      <h1>E++ <span>Studio</span> <span class="build-badge">1.5b2</span></h1>
       <p>YOUR SPACE TO CREATE</p>
     </div>
   </div>
@@ -515,7 +515,7 @@
   </div>
   <div class="dash-group dash-group-end">
     <span id="zipRuntimeBadge" class="badge-zip-locked">C++ lexer loading…</span>
-    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5b1 · Release</span>
+    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5b2 · Release</span>
   </div>
   <span id="mobileSaveStatus" class="mobile-save-status" role="status">Saved locally</span>
   <div class="dash-rules">
@@ -716,9 +716,9 @@
         <p>Everything in ImprovedWaitLite plus actors: wait for an actor to finish, stop or pause another actor. Not inside E++.zip.</p>
       </div>
 
-      <!-- Release 1.5b1 — custom libraries -->
+      <!-- Release 1.5b2 — custom libraries -->
       <h2 class="creator-heading">Your libraries <span class="head-sub">(.lepp)</span></h2>
-      <p class="panel-note">A custom library is written in E++, saved as a sealed <code>.lepp</code>, and kept in this browser. Put one in the <code>libraries</code> folder of E++.zip and <code>add library "Name"</code> finds it.</p>
+      <p class="panel-note">A custom library is written in E++, saved as a sealed <code>.lepp</code>, and kept in this browser — so it is here next time. Put one in the <code>libraries</code> folder of <code>E++.zip</code> and <code>add library "Name"</code> finds it.</p>
       <div id="customLibraryList" class="custom-library-list"></div>
       <div class="library-card creator-card">
         <div class="lib-card-top">
@@ -1101,8 +1101,8 @@ say "1 + 1"`
   },
   {
     name: 'welcome.enpp',
-    content: `note [Welcome to E++ 1.5b1. Run this file, then open Learn or Wiki.]
-say "Hello from E++ 1.5b1!"
+    content: `note [Welcome to E++ 1.5b2. Run this file, then open Learn or Wiki.]
+say "Hello from E++ 1.5b2!"
 let 'ideas' be 3
 say "Ideas to try:", 'ideas'
 repeat 3 times
@@ -1174,7 +1174,7 @@ say "Everything is true."`
     content: `note [The Files library — write, read, then delete (new in 1.5a1).]
 add the "Files" library
 
-write "E++ 1.5b1 is ready!" to file "notes.txt"
+write "E++ 1.5b2 is ready!" to file "notes.txt"
 read the file "notes.txt" and save the output as 'ReadBack'
 say "Read back from file:", 'ReadBack'
 
@@ -1184,7 +1184,7 @@ say "notes.txt has been deleted."`
   },
   {
     name: 'release_showcase.enppl',
-    content: `note [E++ 1.5b1 showcase — every library at once.]
+    content: `note [E++ 1.5b2 showcase — every library at once.]
 let 'Eversion' be the version of E++
 add the "Colors" library
 add the "Time" library
@@ -1346,7 +1346,7 @@ say "Done — the Left arrow finished the program."`
 ];
 
 // File Storage (.enpp & .enppl)
-const DEFAULTS_VERSION = '1.5b1';
+const DEFAULTS_VERSION = '1.5b2';
 const WIKI_RETURN_FILE_KEY = 'epp_wiki_return_file';
 let files = {};
 let currentFileName = 'hello.enpp';
@@ -1569,9 +1569,26 @@ function updateLineNumbers() {
   }
 }
 
+/**
+ * Adds a library line to the top of the program.
+ *
+ * Release 1.5b2: a saved custom library is on the card list, but the registry
+ * is what `add library` checks, so it is registered here first — otherwise
+ * inserting your own library wrote a line the engine then refused.
+ */
 function insertLibrary(libName) {
   const ed = document.getElementById('editor');
-  const addCmd = `add the "${libName}" library\n`;
+  const registry = window.EPP && EPP.Libraries;
+  if (registry && !registry.canonical(libName) && window.EPP.CustomLibraries) {
+    const record = EPP.CustomLibraries.readRecord(libName);
+    const definition = record && record.cenppl ? EPP.CustomLibraries.readCenppl(record.cenppl) : null;
+    if (definition) EPP.CustomLibraries.register(definition, { source: 'studio' });
+  }
+  if (registry && !registry.canonical(libName)) {
+    showToast(`There is no library called "${libName}".`, true);
+    return;
+  }
+  const addCmd = `add library "${libName}"\n`;
   if (!librariesIn(ed.value).includes(libName)) {
     ed.value = addCmd + ed.value;
     updateLineNumbers();
@@ -5084,7 +5101,7 @@ class EppEvaluator {
 
   async evalExpr(expr, lineNum) {
     expr = expr.trim();
-    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5b1';
+    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5b2';
     if (!expr) throw this.diagnostic('E003', 'Missing Value', 'An expression needs a value.', 'Use a number, "text", or a single-quoted variable.', lineNum);
 
     // Release 1.5b1 — inside a custom feature body, `it` is the first
@@ -6847,16 +6864,26 @@ function wireEShare() {
 applyBuildLibraries();
 
 // ------------------------------------------------------------------
-// Release 1.5b1 — the library creator
+// Release 1.5b2 — the library creator
 // ------------------------------------------------------------------
 /**
- * The Library Creator writes a .cenppl (readable: a definition header, one
- * fenced body per feature, then a program that uses it), seals it into a
- * .lepp with the vault, remembers the key in this browser's keyring, and
- * registers the words so `add library "Name"` works straight away.
+ * The Library Creator writes a .cenppl (a definition header, one fenced body
+ * per feature, then the program that uses it), seals it into a .lepp with the
+ * vault, keeps the key in this browser's keyring, and registers the words so
+ * `add library "Name"` works straight away.
  *
- * Nothing here is a separate dialect: every feature body is ordinary E++ run
- * by the same interpreter as the program that calls it.
+ * 1.5b2 fixed three things that made the menu unusable:
+ *
+ *   1. The panel, the dialog and the list had no stylesheet rules at all, so
+ *      the form rendered as an unstyled sheet of text. Every class now has a
+ *      rule, and the dialog shares the shell of the other Studio dialogs.
+ *   2. A saved library was stored as a bare string with no record of its key,
+ *      so its words stopped working after a reload. A library is now a record
+ *      (the .cenppl, the .lepp, the key and when it was saved) and every saved
+ *      library is registered on boot, before the first run.
+ *   3. The form could not be opened again on a saved library, had no Delete,
+ *      and `×` closed it before a save was certain. There is an Edit and a
+ *      Delete per library, and closing no longer races the save.
  */
 function wireLibraryCreator() {
   const custom = window.EPP && window.EPP.CustomLibraries;
@@ -6872,6 +6899,10 @@ function wireLibraryCreator() {
   const status = document.getElementById('libraryStatus');
   const fileInput = document.getElementById('libraryFile');
   const listBox = document.getElementById('customLibraryList');
+  const title = document.getElementById('libraryDialogTitle');
+
+  // Which saved library the form is editing, if any. A new library has none.
+  let editing = null;
 
   function say(message, kind) {
     if (!status) return;
@@ -6879,7 +6910,7 @@ function wireLibraryCreator() {
     status.className = 'library-status' + (kind ? ' library-status-' + kind : '');
   }
 
-  /** One feature row: words, kind, body. */
+  /** One feature row: words, kind, body, usage example. */
   function addFeatureRow(feature) {
     feature = feature || {};
     const row = document.createElement('div');
@@ -6893,15 +6924,30 @@ function wireLibraryCreator() {
           '<option value="condition">condition</option>' +
           '<option value="value">value</option>' +
         '</select>' +
-        '<button type="button" class="btn btn-small feature-remove" aria-label="Remove feature">×</button>' +
+        '<button type="button" class="btn btn-small library-feature-remove" aria-label="Remove this feature">Remove</button>' +
       '</div>' +
-      '<textarea class="feature-body" rows="3" spellcheck="false" aria-label="Feature body (E++)"></textarea>' +
+      '<textarea class="feature-body" rows="3" spellcheck="false" aria-label="Feature body (E++)" placeholder="let \'die\' be a random number between 1 and 6\nsay &quot;You rolled &quot;, \'die\'"></textarea>' +
       '<input class="feature-example" type="text" placeholder="Usage example (optional)" aria-label="Usage example">';
     row.querySelector('.feature-words').value = feature.feature || '';
     row.querySelector('.feature-kind').value = feature.kind || 'statement';
     row.querySelector('.feature-body').value = feature.body || '';
     row.querySelector('.feature-example').value = feature.example || '';
-    row.querySelector('.feature-remove').addEventListener('click', () => row.remove());
+    row.querySelector('.library-feature-remove').addEventListener('click', () => {
+      // The last row is never removed: an empty library is not useful, and an
+      // empty form is confusing.
+      if (featuresBox.querySelectorAll('.library-feature').length === 1) {
+        row.querySelector('.feature-words').value = '';
+        row.querySelector('.feature-body').value = '';
+        row.querySelector('.feature-example').value = '';
+        row.querySelector('.feature-words').focus();
+        return;
+      }
+      // Anything the removed row owned has to be read before it goes: a
+      // detached node has no parent left to search.
+      row.remove();
+      const next = featuresBox.querySelector('.library-feature:last-child');
+      if (next) next.querySelector('.feature-words').focus();
+    });
     featuresBox.appendChild(row);
     return row;
   }
@@ -6933,33 +6979,109 @@ function wireLibraryCreator() {
     dialog.dataset.program = program || '';
   }
 
-  /** A saved library is listed with what it teaches and an Insert button. */
+  /** The program a .cenppl carries under its bodies. */
+  function programFor(definition) {
+    if (dialog.dataset.program) return dialog.dataset.program;
+    const first = definition.features[0] && definition.features[0].example;
+    return 'add library "' + definition.name + '"\n' + (first ? first + '\n' : '');
+  }
+
+  /**
+   * A saved library is listed with what it teaches, an Insert button, and the
+   * two things a person needs next: edit it, or remove it.
+   */
   async function refreshList() {
     if (!listBox) return;
+    const records = custom.listRecords();
     listBox.innerHTML = '';
-    const names = custom.listLocal();
-    names.forEach(name => {
-      const source = custom.readLocal(name);
-      const definition = source ? custom.readCenppl(source) : null;
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.className = 'custom-library-empty';
+      empty.textContent = 'Nothing saved yet. New library writes your first one; it is kept in this browser, so it is here next time.';
+      listBox.appendChild(empty);
+      return;
+    }
+    records.forEach(record => {
+      const definition = record.cenppl ? custom.readCenppl(record.cenppl) : null;
+      const name = (definition && definition.name) || record.name;
       const card = document.createElement('div');
       card.className = 'library-card custom-library-card';
+      const features = definition
+        ? definition.features.map(feature => feature.feature).join(' · ')
+        : 'A sealed library saved in this browser.';
       card.innerHTML =
         '<div class="lib-card-top">' +
-          '<h3>' + (definition ? definition.name : name) +
-          ' <span>add library "' + (definition ? definition.name : name) + '"</span></h3>' +
-          '<button type="button" class="btn btn-small btn-accent">+ Insert</button>' +
+          '<h3>' + name + ' <span>add library "' + name + '"</span></h3>' +
+          '<button type="button" class="btn btn-small btn-accent" data-action="insert">+ Insert</button>' +
         '</div>' +
-        '<p>' + (definition && definition.description
-          ? definition.description
-          : 'A custom library saved in this browser.') + '</p>';
-      card.querySelector('button').addEventListener('click', () => {
-        insertLibrary(definition ? definition.name : name);
+        '<p>' + (definition && definition.description ? definition.description : features) + '</p>' +
+        '<p class="custom-library-words">' + features + '</p>' +
+        '<div class="custom-library-actions">' +
+          '<button type="button" class="btn btn-small" data-action="edit">Edit</button>' +
+          '<button type="button" class="btn btn-small" data-action="copy">Copy .cenppl</button>' +
+          '<button type="button" class="btn btn-small btn-danger-outline" data-action="delete">Delete</button>' +
+        '</div>';
+      card.querySelector('[data-action="insert"]').addEventListener('click', () => insertLibrary(name));
+      card.querySelector('[data-action="edit"]').addEventListener('click', () => {
+        if (!definition) {
+          showToast('"' + name + '" was saved sealed. Open its .lepp to edit it.', true);
+          return;
+        }
+        editing = name;
+        title.textContent = 'Edit ' + name;
+        fillForm(definition, programFor(definition));
+        keyField.value = record.key || '';
+        say('Editing ' + name + '. Save to keep the changes.');
+        dialog.showModal();
+      });
+      card.querySelector('[data-action="copy"]').addEventListener('click', async () => {
+        if (!record.cenppl) return;
+        try {
+          await navigator.clipboard.writeText(record.cenppl);
+          showToast('Copied the .cenppl for ' + name + '.');
+        } catch (error) {
+          // No clipboard permission: put it on screen so it can be selected.
+          say('Copying needs clipboard permission. Use Download .cenppl instead.', 'error');
+        }
+      });
+      card.querySelector('[data-action="delete"]').addEventListener('click', async () => {
+        const sure = await confirmDialog(
+          'Remove "' + name + '" from this browser? A .lepp you downloaded is a separate file and is not affected.',
+          { title: 'Remove ' + name + '?', confirmLabel: 'Remove', danger: true });
+        if (!sure) return;
+        custom.removeRecord(name);
+        if (window.EPP && EPP.Libraries && EPP.Libraries.clearCustom) {
+          // Forget the words too, so a program using them says so plainly.
+          EPP.Libraries.clearCustom();
+          restoreSavedLibraries();
+        }
+        if (editing === name) editing = null;
+        refreshList();
+        showToast('Removed ' + name + '.');
       });
       listBox.appendChild(card);
     });
   }
 
-  /** Saving: build the .cenppl, check it, seal it, remember the key. */
+  /** Every saved library the words of which this page can run. */
+  function restoreSavedLibraries() {
+    const restored = [];
+    custom.listRecords().forEach(record => {
+      if (!record.cenppl) return;
+      const definition = custom.readCenppl(record.cenppl);
+      if (!definition) return;
+      if (custom.register(definition, { source: 'studio' })) restored.push(definition.name);
+    });
+    return restored;
+  }
+
+  /**
+   * Saving: build the .cenppl, check it, seal it, keep the key with it.
+   *
+   * The record holds both files and the key, so the library can be reopened,
+   * exported as a .lepp, and run again after a reload without the keyring
+   * having to be rebuilt first.
+   */
   async function save() {
     const definition = readForm();
     const checked = custom.validate(definition);
@@ -6967,19 +7089,26 @@ function wireLibraryCreator() {
       say(checked.problems[0].message, 'error');
       return;
     }
-    // The bodies are the part a .cenppl carries, so they go back onto each
-    // feature before the file is built.
-    const program = dialog.dataset.program ||
-      'add library "' + definition.name + '"\n' +
-      (definition.features[0].example ? definition.features[0].example + '\n' : '');
-    const text = custom.buildCenppl(definition, program);
+    const text = custom.buildCenppl(definition, programFor(definition));
     try {
       const sealed = custom.seal(text, keyField.value.trim() ? { key: keyField.value.trim() } : {});
-      custom.saveLocal(definition.name, text);
-      await custom.remember(sealed);
-      custom.register(custom.readCenppl(text), { source: 'studio' });
+      const record = custom.saveRecord({
+        name: definition.name,
+        cenppl: text,
+        lepp: sealed.text,
+        key: sealed.key
+      });
+      // The keyring is what the rest of the Studio reads; if it cannot be
+      // reached (private mode), the record above still keeps the key.
+      try { await custom.remember(sealed); } catch (error) { /* kept in the record */ }
+      // Replacing a library replaces its words, not adds a second set.
+      if (window.EPP && EPP.Libraries && EPP.Libraries.clearCustom) EPP.Libraries.clearCustom();
+      restoreSavedLibraries();
       keyField.value = sealed.key;
-      say(definition.name + ' saved. Key ' + sealed.fingerprint + ' is kept in this browser; the .lepp needs it.', 'ok');
+      editing = definition.name;
+      title.textContent = 'Edit ' + definition.name;
+      if (!record) say('Saved in this tab only: this browser refuses storage, so download the .lepp.', 'error');
+      else say(definition.name + ' saved. Key ' + sealed.fingerprint + ' is kept in this browser; the .lepp needs it.', 'ok');
       await refreshList();
     } catch (error) {
       say(error.message || String(error), 'error');
@@ -6987,27 +7116,44 @@ function wireLibraryCreator() {
   }
 
   document.getElementById('btnNewLibrary').addEventListener('click', () => {
+    editing = null;
+    title.textContent = 'New library';
     fillForm({ name: '', version: '1.0', description: '', uses: [], features: [{}] }, '');
     keyField.value = '';
     say('Give the library a name and at least one feature.');
     dialog.showModal();
   });
-  document.getElementById('btnAddFeature').addEventListener('click', () => addFeatureRow());
+  document.getElementById('btnAddFeature').addEventListener('click', () => {
+    const row = addFeatureRow();
+    row.querySelector('.feature-words').focus();
+  });
   document.getElementById('btnLibrarySave').addEventListener('click', save);
 
   document.getElementById('btnLibraryDownload').addEventListener('click', () => {
     const definition = readForm();
     const checked = custom.validate(definition);
     if (!checked.ok) { say(checked.problems[0].message, 'error'); return; }
-    const text = custom.buildCenppl(definition, dialog.dataset.program || '');
-    const blob = new Blob([text], { type: 'text/plain' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = definition.name + '.cenppl';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    say('Downloaded ' + link.download + '. Seal it to share it as a .lepp.', 'ok');
+    const text = custom.buildCenppl(definition, programFor(definition));
+    download(text, definition.name + '.cenppl', 'text/plain');
+    say('Downloaded ' + definition.name + '.cenppl. Seal it to share it as a .lepp.', 'ok');
   });
+
+  // A saved library is also downloadable as the .lepp that ships it, which is
+  // the file `add library "Name"` actually reads.
+  const downloadLepp = document.getElementById('btnLibraryLepp');
+  if (downloadLepp) {
+    downloadLepp.addEventListener('click', () => {
+      const definition = readForm();
+      const name = definition.name || editing;
+      const record = name ? custom.readRecord(name) : null;
+      if (!record || !record.lepp) {
+        say('Save the library first: the .lepp is made when it is saved.', 'error');
+        return;
+      }
+      download(record.lepp, record.name + '.lepp', 'application/json');
+      say('Downloaded ' + record.name + '.lepp. It needs its key (' + keyField.value.slice(0, 6) + '…).', 'ok');
+    });
+  }
 
   document.getElementById('btnLibraryOpen').addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
@@ -7015,24 +7161,26 @@ function wireLibraryCreator() {
     if (!file) return;
     const text = await file.text();
     try {
-      const source = custom.isSealed(text)
-        ? custom.open(text, keyField.value.trim())
-        : text;
+      const sealed = custom.isSealed(text);
+      const source = sealed ? custom.open(text, keyField.value.trim()) : text;
       const definition = custom.readCenppl(source);
       if (!definition) { say('That file has no @cenppl header, so it is not a library.', 'error'); return; }
-      fillForm(definition, definition.body);
-      custom.register(definition, { source: 'studio' });
-      say('Opened ' + definition.name + '. Save it to keep it in this browser.', 'ok');
+      editing = definition.name;
+      title.textContent = 'Edit ' + definition.name;
+      fillForm(definition, programFor(definition));
+      custom.register(definition, { source: sealed ? 'lepp' : 'cenppl' });
+      say('Opened ' + definition.name + ' from ' + file.name + '. Save it to keep it in this browser.', 'ok');
     } catch (error) {
       say(error.code === 'E059'
-        ? 'This .lepp is sealed: paste its key first.'
+        ? 'This .lepp is sealed, so it needs its key. Paste it in Key for this .lepp, then open the file again.'
         : (error.message || String(error)), 'error');
     } finally {
       fileInput.value = '';
     }
   });
 
-  // Libraries that travel with the page load once, before the first run.
+  // Libraries that travel with the page (the libraries bundle) load once,
+  // before the first run.
   if (window.EPP.LibraryStore) {
     window.EPP.LibraryStore.loadAll().then(result => {
       result.loaded.forEach(library => custom.register(library.definition, { source: library.sealed ? 'lepp' : 'cenppl' }));
@@ -7041,8 +7189,25 @@ function wireLibraryCreator() {
       }
     }).catch(error => console.warn('E++ libraries:', error));
   }
+  // Release 1.5b2 — and the libraries saved in this browser, which 1.5b1 lost
+  // on reload: their words work before anything is typed.
+  const restored = restoreSavedLibraries();
+  if (restored.length) console.info('E++ saved libraries: ' + restored.join(', '));
   refreshList();
 }
+
+/** One file, saved where the browser puts downloads. */
+function download(text, filename, type) {
+  const blob = new Blob([text], { type: type || 'text/plain' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 // The dialog markup sits after this script, so wiring waits for the whole
 // document; in the offline build too, where every script is inlined.
 if (document.readyState === 'loading') {
@@ -7067,13 +7232,18 @@ ensureVaultReady();
 <script src="js/studio-customize.js?v=1.4-epp-repl-4"></script>
 <script src="js/studio-hub.js?v=1.4-hub"></script>
 
-<!-- Release 1.5b1 — the custom library creator and opener -->
-<dialog id="libraryDialog" class="epp-dialog" aria-labelledby="libraryDialogTitle">
+<!-- Release 1.5b2 — the custom library creator and opener -->
+<dialog id="libraryDialog" class="library-dialog" aria-labelledby="libraryDialogTitle">
   <form method="dialog" class="library-form" id="libraryForm">
-    <header class="dialog-head">
-      <h2 id="libraryDialogTitle">Library Creator</h2>
-      <button type="submit" class="dialog-close" aria-label="Close">×</button>
+    <header class="library-head">
+      <div>
+        <span class="library-kicker">MAKE YOUR OWN WORDS</span>
+        <h2 id="libraryDialogTitle">Library Creator</h2>
+        <p>Name it, then give each feature the words you want to type and the E++ that runs.</p>
+      </div>
+      <button type="submit" class="btn library-close" aria-label="Close the library creator" value="close">✕</button>
     </header>
+
     <div class="library-grid">
       <label>Name
         <input id="libraryName" type="text" placeholder="Dice" autocomplete="off" required>
@@ -7083,25 +7253,28 @@ ensureVaultReady();
       </label>
     </div>
     <label class="library-wide">What it does
-      <input id="libraryDescription" type="text" placeholder="Dice for games." autocomplete="off">
+      <input id="libraryDescription" type="text" placeholder="Dice for games: roll a die, flip a coin." autocomplete="off">
     </label>
     <label class="library-wide">Built on (optional)
       <input id="libraryUses" type="text" placeholder="Random, Math" autocomplete="off">
     </label>
+
     <div class="library-features-head">
       <span>Features</span>
       <button type="button" class="btn btn-small" id="btnAddFeature">+ Add feature</button>
     </div>
     <div id="libraryFeatures" class="library-features"></div>
+
     <p class="library-status" id="libraryStatus" role="status" aria-live="polite"></p>
-    <div class="library-keys">
-      <label class="library-wide">Key for this .lepp (leave blank to make one)
-        <input id="libraryKey" type="text" placeholder="64 hexadecimal characters" autocomplete="off">
-      </label>
-    </div>
-    <footer class="dialog-actions">
+
+    <label class="library-wide library-key">Key for this .lepp <small>Leave it blank to make one. It stays in this browser; the file never carries it.</small>
+      <input id="libraryKey" type="text" placeholder="64 hexadecimal characters" autocomplete="off" spellcheck="false">
+    </label>
+
+    <footer class="library-actions">
       <button type="button" class="btn" id="btnLibraryOpen">Open a .lepp…</button>
       <button type="button" class="btn" id="btnLibraryDownload">Download .cenppl</button>
+      <button type="button" class="btn" id="btnLibraryLepp">Download .lepp</button>
       <button type="button" class="btn btn-accent" id="btnLibrarySave">Save library</button>
     </footer>
     <input type="file" id="libraryFile" accept=".lepp,.cenppl" hidden>

@@ -1,4 +1,4 @@
-# The E++ Language Reference (1.5b1)
+# The E++ Language Reference (1.5b2)
 
 > **"Looks like English, feels like english, and is english"**
 
@@ -756,6 +756,26 @@ A `.lepp` never carries its key. The engine opens it with `--key HEX`, with a
 keyring (`--keyring epp-keys.json` or `EPP_KEYRING`), or with the key this
 browser kept in IndexedDB. Without one the library is skipped with a note and
 using its words is `E059` — never a crash, never silence.
+
+### Saving a library in the Studio (1.5b2)
+
+A library saved in the Studio is one record in this browser:
+
+| Part | Why |
+| --- | --- |
+| the `.cenppl` | so the Creator can reopen and edit it |
+| the `.lepp` | so **Download .lepp** needs no second step |
+| the key | so the sealed file opens, and the words run, next time |
+| when it was saved | so the list is newest first |
+
+Every saved library is registered on boot, before the first run, so
+`add library "Dice"` and `roll a die` both work in a fresh tab with no keyring
+import and no file to find. Each library in the list has **Insert**, **Edit**,
+**Copy .cenppl**, **Download .lepp** and **Delete**.
+
+A library saved by 1.5b1 is read and moved into this shape the first time the
+Studio opens; nothing is lost. That version stored only the `.cenppl`, which is
+why its words stopped working after a reload.
 
 ### Where a library is found
 

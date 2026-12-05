@@ -284,7 +284,9 @@ console.log('\n1.5a1: comparisons read like English');
 console.log('\n1.5a1: the release ships as one piece');
 {
   const errors = require('../js/errors.js');
-  assert.equal(EPP.VERSION, '1.5b1', 'the engine reports 1.5b1');
+  // Whatever beta this checkout ships, it is a 1.5 beta and it is the one the
+  // reference is titled with.
+  assert.match(EPP.VERSION, /^1\.5b\d+$/, 'the engine reports a 1.5 beta version');
   assert.equal(errors.Errors.total, 114, '1.5b1 grows the catalogue to 114 codes');
   assert.equal(errors.Errors.name('E076'), 'Cannot Delete A Missing File');
   assert.equal(errors.Errors.name('E077'), 'Cannot Delete The File');
@@ -292,7 +294,7 @@ console.log('\n1.5a1: the release ships as one piece');
   ok('the engine version and the three 1.5a1 codes still match');
 
   const reference = readFileSync(join(root, 'LANGUAGE.md'), 'utf8');
-  assert.match(reference, /\(1\.5b1\)/, 'the reference is titled for the current release');
+  assert.ok(reference.includes('(' + EPP.VERSION + ')'), 'the reference is titled for the current release');
   assert.ok(reference.includes('wait until'), 'the reference documents wait until');
   assert.ok(reference.includes('delete the file'), 'the reference documents delete the file');
   assert.ok(reference.includes('repeat until'), 'the reference documents repeat until');
