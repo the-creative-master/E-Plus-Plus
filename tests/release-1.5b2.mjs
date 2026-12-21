@@ -319,7 +319,7 @@ console.log('\n1.5b2: the release carries the fix');
 
   // Every surface this release touches agrees on the version.
   const other = read('index.html').match(/const DEFAULTS_VERSION = '([^']+)'/)[1];
-  assert.match(other, /^1\.5b\d+$/);
+  assert.equal(other, '1.5');
   for (const file of ['README.md', 'WIKI.md', 'wiki.html', 'news.html', 'LANGUAGE.md']) {
     assert.ok(read(file).includes(other), file + ' says ' + other);
   }

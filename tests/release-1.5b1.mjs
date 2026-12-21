@@ -476,12 +476,12 @@ console.log('\n1.5b1: the release ships as one piece');
   // 1.5b2 builds on this release, so the version is whatever ships now: check
   // that every surface agrees with the engine, not a hard-coded number.
   const version = EPP.VERSION;
-  assert.match(version, /^1\.5b\d+$/, 'the engine reports a 1.5 beta version');
+  assert.equal(version, '1.5', 'the engine reports the stable 1.5 version');
   const stamp = new RegExp(version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   assert.match(read('README.md'), new RegExp('^# E\\+\\+ ' + version + '$', 'm'));
   assert.ok(read('LANGUAGE.md').includes('(' + version + ')'), 'LANGUAGE.md says ' + version);
   assert.match(read('WIKI.md'), new RegExp('^# E\\+\\+ ' + version + ' Wiki$', 'm'));
-  assert.ok(read('news.html').includes('aria-label="E++ ' + version + ' release"'), 'news.html says ' + version);
+  assert.ok(read('news.html').includes('aria-label="E++ ' + version + ' stable release"'), 'news.html says ' + version);
   assert.ok(read('index.html').includes("const DEFAULTS_VERSION = '" + version + "';"));
   assert.ok(read('src/main.cpp').includes('E++ Programming Language [' + version + ']'));
   assert.ok(read('epp.py').includes('E++ [' + version + '] Python Direct Engine'));

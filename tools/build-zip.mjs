@@ -406,6 +406,7 @@ function verifyArchive() {
     'css/ide.css',
     'css/studio.css',
     'js/diagnostics.js',
+    'js/editor-search.js',
     'js/studio-editor.js',
     'js/native-lexer.js',
     'js/native-lexer-wasm.js',

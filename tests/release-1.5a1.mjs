@@ -284,9 +284,8 @@ console.log('\n1.5a1: comparisons read like English');
 console.log('\n1.5a1: the release ships as one piece');
 {
   const errors = require('../js/errors.js');
-  // Whatever beta this checkout ships, it is a 1.5 beta and it is the one the
-  // reference is titled with.
-  assert.match(EPP.VERSION, /^1\.5b\d+$/, 'the engine reports a 1.5 beta version');
+  // The stable 1.5 release keeps the 1.5a1 language features and catalogue.
+  assert.equal(EPP.VERSION, '1.5', 'the engine reports the stable 1.5 version');
   assert.equal(errors.Errors.total, 114, '1.5b1 grows the catalogue to 114 codes');
   assert.equal(errors.Errors.name('E076'), 'Cannot Delete A Missing File');
   assert.equal(errors.Errors.name('E077'), 'Cannot Delete The File');

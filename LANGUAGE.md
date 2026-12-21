@@ -1,10 +1,12 @@
-# The E++ Language Reference (1.5b2)
+# The E++ Language Reference (1.5)
 
 > **"Looks like English, feels like english, and is english"**
 
-This is the reference for **E++ 1.5a2**. It covers the language itself, the
-project files you download and import, and the libraries that ship with this
-release.
+This is the language reference for **E++ 1.5 stable**. It covers the language
+itself, the project files you download and import, and the libraries that ship
+with this release. The stable 1.5 release does not change the 1.5 beta language
+syntax; it brings those features together across the browser, C++ and Python
+runtimes.
 
 **What is new in 1.5a2**
 

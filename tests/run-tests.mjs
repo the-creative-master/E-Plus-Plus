@@ -87,7 +87,7 @@ console.log('Parser / AST');
   ok('builds AST nodes for Define + maths');
   // The version is whatever this checkout ships; the point is that the parser
   // and the engine agree about it, not that it is one particular string.
-  assert.match(EPP.VERSION, /^1\.5b\d+$/);
+  assert.equal(EPP.VERSION, '1.5');
   const versionAst = EPP.Parser.parse("let 'Eversion' be the version of E++");
   assert.equal(versionAst.body[0].type, 'Define');
   assert.equal(versionAst.body[0].value.type, 'Literal');

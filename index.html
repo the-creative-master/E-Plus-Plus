@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>E++ Studio | 1.5b2</title>
+<title>E++ Studio | 1.5</title>
 <link rel="stylesheet" href="css/ide.css?v=1.4-phone">
 <style>
   /* Color classes for Terminal */
@@ -370,7 +370,7 @@
   <div class="brand">
     <div class="logo" aria-hidden="true">E<span>++</span></div>
     <div>
-      <h1>E++ <span>Studio</span> <span class="build-badge">1.5b2</span></h1>
+      <h1>E++ <span>Studio</span> <span class="build-badge">1.5</span></h1>
       <p>YOUR SPACE TO CREATE</p>
     </div>
   </div>
@@ -515,7 +515,7 @@
   </div>
   <div class="dash-group dash-group-end">
     <span id="zipRuntimeBadge" class="badge-zip-locked">C++ lexer loading…</span>
-    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5b2 · Release</span>
+    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5 · Stable</span>
   </div>
   <span id="mobileSaveStatus" class="mobile-save-status" role="status">Saved locally</span>
   <div class="dash-rules">
@@ -771,8 +771,28 @@ set the image of the actor 'hero' to "hero2.png"</pre>
           <span class="tab-file-meta"><span id="currentFileName">hello.enpp</span><small>E++ PROGRAM</small></span>
         </div>
         <div class="editor-head-actions">
+          <button id="btnEditorFind" class="btn btn-small" type="button" aria-controls="editorSearch" title="Find or replace in this file (Ctrl+F / Ctrl+H)">Find</button>
           <button id="btnRename" data-component="rename" class="btn btn-small" type="button">Rename</button>
           <button id="btnDelete" data-component="delete" class="btn btn-small btn-danger-outline" type="button">Delete</button>
+        </div>
+      </div>
+      <div class="editor-search" id="editorSearch" hidden role="search" aria-label="Find and replace in this file">
+        <label class="editor-search-field">Find
+          <input id="editorFindInput" type="search" autocomplete="off" spellcheck="false" aria-label="Text to find">
+        </label>
+        <div class="editor-search-replace-field">
+          <label class="editor-search-field">Replace with
+            <input id="editorReplaceInput" type="text" autocomplete="off" spellcheck="false" aria-label="Replacement text">
+          </label>
+        </div>
+        <label class="editor-search-case"><input id="editorFindCase" type="checkbox"> Match case</label>
+        <div class="editor-search-actions">
+          <button id="btnEditorFindPrevious" type="button" class="btn btn-small" aria-label="Previous match" title="Previous match">↑</button>
+          <button id="btnEditorFindNext" type="button" class="btn btn-small" aria-label="Next match" title="Next match">↓</button>
+          <button id="btnEditorReplace" type="button" class="btn btn-small">Replace</button>
+          <button id="btnEditorReplaceAll" type="button" class="btn btn-small">Replace all</button>
+          <span id="editorSearchStatus" class="editor-search-status" role="status" aria-live="polite">Type to find</span>
+          <button id="btnEditorSearchClose" type="button" class="btn btn-small" aria-label="Close find and replace">Close</button>
         </div>
       </div>
 
@@ -1101,8 +1121,8 @@ say "1 + 1"`
   },
   {
     name: 'welcome.enpp',
-    content: `note [Welcome to E++ 1.5b2. Run this file, then open Learn or Wiki.]
-say "Hello from E++ 1.5b2!"
+    content: `note [Welcome to E++ 1.5. Run this file, then open Learn or Wiki.]
+say "Hello from E++ 1.5!"
 let 'ideas' be 3
 say "Ideas to try:", 'ideas'
 repeat 3 times
@@ -1174,7 +1194,7 @@ say "Everything is true."`
     content: `note [The Files library — write, read, then delete (new in 1.5a1).]
 add the "Files" library
 
-write "E++ 1.5b2 is ready!" to file "notes.txt"
+write "E++ 1.5 is ready!" to file "notes.txt"
 read the file "notes.txt" and save the output as 'ReadBack'
 say "Read back from file:", 'ReadBack'
 
@@ -1184,7 +1204,7 @@ say "notes.txt has been deleted."`
   },
   {
     name: 'release_showcase.enppl',
-    content: `note [E++ 1.5b2 showcase — every library at once.]
+    content: `note [E++ 1.5 showcase — every library at once.]
 let 'Eversion' be the version of E++
 add the "Colors" library
 add the "Time" library
@@ -1346,7 +1366,7 @@ say "Done — the Left arrow finished the program."`
 ];
 
 // File Storage (.enpp & .enppl)
-const DEFAULTS_VERSION = '1.5b2';
+const DEFAULTS_VERSION = '1.5';
 const WIKI_RETURN_FILE_KEY = 'epp_wiki_return_file';
 let files = {};
 let currentFileName = 'hello.enpp';
@@ -5101,7 +5121,7 @@ class EppEvaluator {
 
   async evalExpr(expr, lineNum) {
     expr = expr.trim();
-    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5b2';
+    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5';
     if (!expr) throw this.diagnostic('E003', 'Missing Value', 'An expression needs a value.', 'Use a number, "text", or a single-quoted variable.', lineNum);
 
     // Release 1.5b1 — inside a custom feature body, `it` is the first
@@ -7281,5 +7301,6 @@ ensureVaultReady();
   </form>
 </dialog>
 
+<script src="js/editor-search.js"></script>
 </body>
 </html>
