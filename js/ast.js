@@ -9,7 +9,7 @@
 
   var EPP = global.EPP || (global.EPP = {});
   // Keep the language's self-reported version in one runtime-visible place.
-  EPP.VERSION = EPP.VERSION || '1.5b2';
+  EPP.VERSION = EPP.VERSION || '1.5';
 
   var Type = {
     PROGRAM: 'Program',

@@ -1,4 +1,4 @@
-# E++ 1.5b2 Wiki
+# E++ 1.5 Wiki
 
 An approachable guide to E++, from your first line to games, animated drawings and shared projects. For exact syntax and diagnostic codes, see [LANGUAGE.md](LANGUAGE.md).
 
@@ -368,4 +368,4 @@ and refuses to guess or silently fall back.
 
 ## Keyboard and accessibility
 
-Use `Ctrl+Enter` or `Cmd+Enter` to run, and `Ctrl+S` or `Cmd+S` to save. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on Mac) to open Tools and search Studio features and local projects. Use Edit shortcuts in Tools or the sidebar to choose which features appear in each location. Dialogs retain keyboard focus and close with Escape. The mobile workspace and Draw controls have touch targets; the canvas is keyboard-focusable. The Output panel is a live region. Use browser zoom, high-contrast mode and line wrapping as needed.
+Use `Ctrl+Enter` or `Cmd+Enter` to run, and `Ctrl+S` or `Cmd+S` to save. In the editor, `Ctrl+F` / `Cmd+F` opens Find and `Ctrl+H` / `Cmd+H` opens Replace. Search is literal and case-insensitive by default; turn on Match case when needed. Enter moves to the next result, Shift+Enter to the previous one, and Replace all updates every match in the current file. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on Mac) to open Tools and search Studio features and local projects. Use Edit shortcuts in Tools or the sidebar to choose which features appear in each location. Dialogs retain keyboard focus and close with Escape. The mobile workspace and Draw controls have touch targets; the canvas is keyboard-focusable. The Output panel is a live region. Use browser zoom, high-contrast mode and line wrapping as needed.

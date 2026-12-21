@@ -1,4 +1,4 @@
-# E++ 1.5b2
+# E++ 1.5
 
 E++ is a small, English-like programming language with a browser Studio, a C++ command-line engine and a Python runner. Write text in double quotes, variables in single quotes, and maths as numbers and words.
 
@@ -8,27 +8,16 @@ say "Hello, ", 'name'
 say 2 plus 3 times 4
 ```
 
-## What’s new in 1.5b2
+## What’s new in 1.5
 
-1.5b2 is a fix release for the Library Creator, and it makes the promise 1.5b1
-made actually hold: **a library you save is a library you still have.**
+E++ 1.5 is the stable release of the 1.5 language and Studio. It brings the 1.5 beta work together, fixes the custom-library workflow, and makes editing larger programs quicker.
 
-* **The creator looks like the rest of the Studio.** 1.5b1 shipped the panel and
-  the dialog with classes that had no stylesheet rules, so it opened as an
-  unstyled sheet of fields. Every part of it now has a rule, and the dialog uses
-  the same panel, header and close button as Settings.
-* **A saved library survives a reload.** 1.5b1 kept only the `.cenppl` text and
-  no key, so after a reload `add library "Dice"` worked but `roll a die` was an
-  unknown statement. A saved library is now one record — the readable `.cenppl`,
-  the sealed `.lepp`, the key and when it was saved — and every saved library is
-  registered before your first run.
-* **You can edit and delete a library.** Each library in the list has **Edit**,
-  **Copy .cenppl**, **Download .lepp** and **Delete**. Editing reopens the same
-  form; deleting removes the words with the library.
-* **Insert works for your own libraries too.** 1.5b1's Insert button registered
-  nothing, so the line it wrote was refused at run time.
+* **Find and replace in the Studio editor.** Press **Ctrl+F** (or **⌘+F** on Mac) to find, or **Ctrl+H** (**⌘+H**) to replace. Search is literal, case-insensitive by default, supports case matching, and wraps through results. Replace one match or replace all; edits use the same local-save and highlighting path as normal typing.
+* **Custom libraries you can keep.** Create libraries in the Studio, save their readable `.cenppl` source and sealed `.lepp` copy, edit or delete them, and keep using them after a reload.
+* **A self-contained offline Studio.** Open `offline.html` without a server; the language tools and custom libraries travel inside it.
+* **A consistent language across runtimes.** The browser, C++ engine, Python runner, and downloadable E++.zip share the 1.5 language, including compound conditions, `wait until`, `repeat until`, and English-style comparisons.
 
-Everything 1.5b1 added is still here, and the section below still describes it.
+Earlier 1.5 beta releases added the library creator, custom library formats, and repairs for saved libraries. Those notes remain in [News](news.html). The release includes the 114-code diagnostic catalogue: 88 E errors, 6 W warnings, 5 Z distribution errors, and 15 F runtime faults.
 
 ## What 1.5b1 added
 

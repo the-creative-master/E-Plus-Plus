@@ -1160,3 +1160,31 @@ html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 2
   .library-actions { justify-content: stretch; }
   .library-actions .btn, .library-actions .btn-accent { flex: 1 1 45%; margin-left: 0; }
 }
+
+/* Release 1.5 — fast literal search and replace in the source editor. */
+.editor-search {
+  display: flex;
+  align-items: end;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid #333145;
+  background: linear-gradient(100deg, #1d1a2c, #171824);
+}
+.editor-search[hidden] { display: none; }
+.editor-search-field { display: flex; flex: 1 1 170px; flex-direction: column; gap: 4px; color: #aaa6bc; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.editor-search-field input { box-sizing: border-box; width: 100%; min-width: 0; height: 32px; padding: 6px 9px; border: 1px solid #49445d; border-radius: 7px; background: #11121d; color: #f3f0fa; font: 12px var(--mono); letter-spacing: normal; text-transform: none; }
+.editor-search-field input:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.editor-search-replace-field { display: none; flex: 1 1 170px; }
+.editor-search-replacing .editor-search-replace-field { display: block; }
+.editor-search-case { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: #aaa6bc; font-size: 11px; white-space: nowrap; }
+.editor-search-case input { accent-color: var(--accent); }
+.editor-search-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.editor-search-status { min-width: 72px; color: #a9a4b8; font: 11px var(--mono); text-align: center; }
+.editor-search-status:empty { display: none; }
+@media (max-width: 640px) {
+  .editor-search { align-items: stretch; gap: 7px; padding: 9px; }
+  .editor-search-field, .editor-search-replace-field { flex-basis: calc(50% - 6px); }
+  .editor-search-actions { flex: 1 1 100%; }
+  .editor-search-status { flex: 1 1 auto; text-align: left; align-self: center; }
+}

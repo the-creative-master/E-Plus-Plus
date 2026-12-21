@@ -5,7 +5,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>E++ Studio | 1.5b2 — Offline</title>
+<title>E++ Studio | 1.5 — Offline</title>
 <style>
 /* css/ide.css?v=1.4-phone */
 /* E++ IDE — clean, dark, editor-first theme. */
@@ -2474,6 +2474,34 @@ html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 2
   .library-actions .btn, .library-actions .btn-accent { flex: 1 1 45%; margin-left: 0; }
 }
 
+/* Release 1.5 — fast literal search and replace in the source editor. */
+.editor-search {
+  display: flex;
+  align-items: end;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid #333145;
+  background: linear-gradient(100deg, #1d1a2c, #171824);
+}
+.editor-search[hidden] { display: none; }
+.editor-search-field { display: flex; flex: 1 1 170px; flex-direction: column; gap: 4px; color: #aaa6bc; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.editor-search-field input { box-sizing: border-box; width: 100%; min-width: 0; height: 32px; padding: 6px 9px; border: 1px solid #49445d; border-radius: 7px; background: #11121d; color: #f3f0fa; font: 12px var(--mono); letter-spacing: normal; text-transform: none; }
+.editor-search-field input:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.editor-search-replace-field { display: none; flex: 1 1 170px; }
+.editor-search-replacing .editor-search-replace-field { display: block; }
+.editor-search-case { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: #aaa6bc; font-size: 11px; white-space: nowrap; }
+.editor-search-case input { accent-color: var(--accent); }
+.editor-search-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.editor-search-status { min-width: 72px; color: #a9a4b8; font: 11px var(--mono); text-align: center; }
+.editor-search-status:empty { display: none; }
+@media (max-width: 640px) {
+  .editor-search { align-items: stretch; gap: 7px; padding: 9px; }
+  .editor-search-field, .editor-search-replace-field { flex-basis: calc(50% - 6px); }
+  .editor-search-actions { flex: 1 1 100%; }
+  .editor-search-status { flex: 1 1 auto; text-align: left; align-self: center; }
+}
+
 </style>
 <script>
   try { if (JSON.parse(localStorage.getItem('epp_studio_appearance_1_4a2') || '{}').animations === false) document.documentElement.classList.add('studio-motion-off'); } catch (_) {}
@@ -2501,7 +2529,7 @@ html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 2
   <div class="brand">
     <div class="logo" aria-hidden="true">E<span>++</span></div>
     <div>
-      <h1>E++ <span>Studio</span> <span class="build-badge">1.5b2</span></h1>
+      <h1>E++ <span>Studio</span> <span class="build-badge">1.5</span></h1>
       <p>YOUR SPACE TO CREATE</p>
     </div>
   </div>
@@ -2646,7 +2674,7 @@ html.terminal-mode #gamePane canvas { max-width: 100%; max-height: calc(100% - 2
   </div>
   <div class="dash-group dash-group-end">
     <span id="zipRuntimeBadge" class="badge-zip-locked">C++ lexer loading…</span>
-    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5b2 · Release</span>
+    <span class="dash-badge-pill badge-version" id="buildVersion">v1.5 · Stable</span>
   </div>
   <span id="mobileSaveStatus" class="mobile-save-status" role="status">Saved locally</span>
   <div class="dash-rules">
@@ -2902,8 +2930,28 @@ set the image of the actor 'hero' to "hero2.png"</pre>
           <span class="tab-file-meta"><span id="currentFileName">hello.enpp</span><small>E++ PROGRAM</small></span>
         </div>
         <div class="editor-head-actions">
+          <button id="btnEditorFind" class="btn btn-small" type="button" aria-controls="editorSearch" title="Find or replace in this file (Ctrl+F / Ctrl+H)">Find</button>
           <button id="btnRename" data-component="rename" class="btn btn-small" type="button">Rename</button>
           <button id="btnDelete" data-component="delete" class="btn btn-small btn-danger-outline" type="button">Delete</button>
+        </div>
+      </div>
+      <div class="editor-search" id="editorSearch" hidden role="search" aria-label="Find and replace in this file">
+        <label class="editor-search-field">Find
+          <input id="editorFindInput" type="search" autocomplete="off" spellcheck="false" aria-label="Text to find">
+        </label>
+        <div class="editor-search-replace-field">
+          <label class="editor-search-field">Replace with
+            <input id="editorReplaceInput" type="text" autocomplete="off" spellcheck="false" aria-label="Replacement text">
+          </label>
+        </div>
+        <label class="editor-search-case"><input id="editorFindCase" type="checkbox"> Match case</label>
+        <div class="editor-search-actions">
+          <button id="btnEditorFindPrevious" type="button" class="btn btn-small" aria-label="Previous match" title="Previous match">↑</button>
+          <button id="btnEditorFindNext" type="button" class="btn btn-small" aria-label="Next match" title="Next match">↓</button>
+          <button id="btnEditorReplace" type="button" class="btn btn-small">Replace</button>
+          <button id="btnEditorReplaceAll" type="button" class="btn btn-small">Replace all</button>
+          <span id="editorSearchStatus" class="editor-search-status" role="status" aria-live="polite">Type to find</span>
+          <button id="btnEditorSearchClose" type="button" class="btn btn-small" aria-label="Close find and replace">Close</button>
         </div>
       </div>
 
@@ -9238,8 +9286,8 @@ say "1 + 1"`
   },
   {
     name: 'welcome.enpp',
-    content: `note [Welcome to E++ 1.5b2. Run this file, then open Learn or Wiki.]
-say "Hello from E++ 1.5b2!"
+    content: `note [Welcome to E++ 1.5. Run this file, then open Learn or Wiki.]
+say "Hello from E++ 1.5!"
 let 'ideas' be 3
 say "Ideas to try:", 'ideas'
 repeat 3 times
@@ -9311,7 +9359,7 @@ say "Everything is true."`
     content: `note [The Files library — write, read, then delete (new in 1.5a1).]
 add the "Files" library
 
-write "E++ 1.5b2 is ready!" to file "notes.txt"
+write "E++ 1.5 is ready!" to file "notes.txt"
 read the file "notes.txt" and save the output as 'ReadBack'
 say "Read back from file:", 'ReadBack'
 
@@ -9321,7 +9369,7 @@ say "notes.txt has been deleted."`
   },
   {
     name: 'release_showcase.enppl',
-    content: `note [E++ 1.5b2 showcase — every library at once.]
+    content: `note [E++ 1.5 showcase — every library at once.]
 let 'Eversion' be the version of E++
 add the "Colors" library
 add the "Time" library
@@ -9483,7 +9531,7 @@ say "Done — the Left arrow finished the program."`
 ];
 
 // File Storage (.enpp & .enppl)
-const DEFAULTS_VERSION = '1.5b2';
+const DEFAULTS_VERSION = '1.5';
 const WIKI_RETURN_FILE_KEY = 'epp_wiki_return_file';
 let files = {};
 let currentFileName = 'hello.enpp';
@@ -13238,7 +13286,7 @@ class EppEvaluator {
 
   async evalExpr(expr, lineNum) {
     expr = expr.trim();
-    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5b2';
+    if (/^the\s+version\s+of\s+e\+\+$/i.test(expr)) return EPP.VERSION || '1.5';
     if (!expr) throw this.diagnostic('E003', 'Missing Value', 'An expression needs a value.', 'Use a number, "text", or a single-quoted variable.', lineNum);
 
     // Release 1.5b1 — inside a custom feature body, `it` is the first
@@ -15441,7 +15489,7 @@ ensureVaultReady();
     input.style.height = Math.min(input.scrollHeight, window.innerHeight * 0.35) + 'px';
   }
   function resetTerminal() {
-    $('terminalModeOutput').textContent = 'E++ Terminal [Version ' + (window.EPP && EPP.VERSION || '1.5b2') + ']\n' +
+    $('terminalModeOutput').textContent = 'E++ Terminal [Version ' + (window.EPP && EPP.VERSION || '1.5') + ']\n' +
       'Enter E++ statements or programs at the prompt. All Studio libraries are available.\n' +
       'Type wiki or news to open the E++ reference pages. Press Escape to return to Settings.\n\n';
   }
@@ -15881,5 +15929,230 @@ ensureVaultReady();
   </form>
 </dialog>
 
+<script>
+/* js/editor-search.js */
+/* Find and replace in the Studio editor. Literal matching only: E++ source is
+ * never treated as a regular expression, and edits flow through the editor's
+ * normal input event so syntax highlighting and local saves stay in sync.
+ */
+(function (global) {
+  'use strict';
+
+  function init(doc) {
+    doc = doc || global.document;
+    if (!doc) return null;
+    var editor = doc.getElementById('editor');
+    var panel = doc.getElementById('editorSearch');
+    var findInput = doc.getElementById('editorFindInput');
+    var replaceInput = doc.getElementById('editorReplaceInput');
+    var status = doc.getElementById('editorSearchStatus');
+    if (!editor || !panel || !findInput || !replaceInput || !status) return null;
+
+    var caseInput = doc.getElementById('editorFindCase');
+    var active = -1;
+    var matches = [];
+
+    function collectMatches() {
+      matches = [];
+      active = -1;
+      var query = findInput.value;
+      if (!query) return matches;
+      // Escape user text before using a regular expression so searches are
+      // literal (and metacharacters such as `[` never become syntax errors).
+      var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var flags = caseInput && caseInput.checked ? 'g' : 'gi';
+      var expression = new RegExp(escaped, flags);
+      var match;
+      while ((match = expression.exec(editor.value))) {
+        matches.push(match.index);
+        if (!match[0].length) expression.lastIndex++;
+      }
+      return matches;
+    }
+
+    function selectedMatchIndex() {
+      var start = editor.selectionStart;
+      var end = editor.selectionEnd;
+      if (start === end) return -1;
+      for (var i = 0; i < matches.length; i++) {
+        if (matches[i] === start && start + findInput.value.length === end) return i;
+      }
+      return -1;
+    }
+
+    function updateStatus() {
+      collectMatches();
+      status.textContent = findInput.value
+        ? (matches.length ? matches.length + (matches.length === 1 ? ' match' : ' matches') : 'No matches')
+        : 'Type to find';
+    }
+
+    function selectMatch(index) {
+      if (!matches.length) {
+        status.textContent = findInput.value ? 'No matches' : 'Type to find';
+        return false;
+      }
+      active = (index + matches.length) % matches.length;
+      var start = matches[active];
+      editor.focus();
+      editor.setSelectionRange(start, start + findInput.value.length);
+      status.textContent = (active + 1) + ' of ' + matches.length;
+      return true;
+    }
+
+    function move(forward) {
+      collectMatches();
+      if (!matches.length) {
+        updateStatus();
+        return false;
+      }
+      var selected = selectedMatchIndex();
+      var cursor = selected >= 0 ? selected + (forward ? 1 : -1) : -1;
+      if (selected < 0) {
+        if (forward) {
+          cursor = matches.findIndex(function (index) { return index >= editor.selectionStart; });
+        } else {
+          for (var i = matches.length - 1; i >= 0; i--) {
+            if (matches[i] < editor.selectionStart) { cursor = i; break; }
+          }
+        }
+      }
+      if (cursor < 0) cursor = forward ? 0 : matches.length - 1;
+      return selectMatch(cursor);
+    }
+
+    function open(replace) {
+      panel.hidden = false;
+      panel.classList.toggle('editor-search-replacing', !!replace);
+      updateStatus();
+      findInput.focus();
+      findInput.select();
+    }
+
+    function close() {
+      panel.hidden = true;
+      editor.focus();
+    }
+
+    function emitEdit() {
+      var event;
+      var EventConstructor = doc.defaultView && doc.defaultView.Event;
+      if (typeof EventConstructor === 'function') event = new EventConstructor('input', { bubbles: true });
+      else {
+        event = doc.createEvent('Event');
+        event.initEvent('input', true, false);
+      }
+      editor.dispatchEvent(event);
+    }
+
+    function replaceOne() {
+      collectMatches();
+      var selected = selectedMatchIndex();
+      if (selected < 0) {
+        if (!move(true)) return;
+        collectMatches();
+        selected = selectedMatchIndex();
+      }
+      if (selected < 0) return;
+      var start = matches[selected];
+      var end = start + findInput.value.length;
+      editor.value = editor.value.slice(0, start) + replaceInput.value + editor.value.slice(end);
+      editor.setSelectionRange(start + replaceInput.value.length, start + replaceInput.value.length);
+      emitEdit();
+      collectMatches();
+      if (move(true)) status.textContent = 'Replaced 1 · ' + (active + 1) + ' of ' + matches.length;
+      else status.textContent = 'Replaced 1 match';
+    }
+
+    function replaceAll() {
+      collectMatches();
+      if (!matches.length) {
+        status.textContent = 'No matches to replace';
+        return;
+      }
+      var source = editor.value;
+      var query = findInput.value;
+      var result = '';
+      var cursor = 0;
+      matches.forEach(function (index) {
+        result += source.slice(cursor, index) + replaceInput.value;
+        cursor = index + query.length;
+      });
+      result += source.slice(cursor);
+      var count = matches.length;
+      editor.value = result;
+      editor.setSelectionRange(Math.min(result.length, editor.selectionStart), Math.min(result.length, editor.selectionStart));
+      emitEdit();
+      updateStatus();
+      status.textContent = 'Replaced ' + count + (count === 1 ? ' match' : ' matches');
+    }
+
+    doc.getElementById('btnEditorFind').addEventListener('click', function () { open(false); });
+    doc.getElementById('btnEditorSearchClose').addEventListener('click', close);
+    doc.getElementById('btnEditorFindNext').addEventListener('click', function () { move(true); });
+    doc.getElementById('btnEditorFindPrevious').addEventListener('click', function () { move(false); });
+    doc.getElementById('btnEditorReplace').addEventListener('click', replaceOne);
+    doc.getElementById('btnEditorReplaceAll').addEventListener('click', replaceAll);
+    findInput.addEventListener('input', updateStatus);
+    findInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        move(!event.shiftKey);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    });
+    replaceInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        replaceOne();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    });
+    if (caseInput) caseInput.addEventListener('change', updateStatus);
+
+    editor.addEventListener('keydown', function (event) {
+      if (!panel.hidden && event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        move(!event.shiftKey);
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      var key = event.key.toLowerCase();
+      if (key === 'f' || key === 'h') {
+        event.preventDefault();
+        open(key === 'h');
+      }
+    });
+    panel.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        var key = event.key.toLowerCase();
+        if (key === 'f' || key === 'h') {
+          event.preventDefault();
+          event.stopPropagation();
+          open(key === 'h');
+        }
+      }
+    });
+
+    return { open: open, close: close, next: function () { return move(true); },
+      previous: function () { return move(false); }, replace: replaceOne, replaceAll: replaceAll };
+  }
+
+  var api = { init: init };
+  global.EPPEditorSearch = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (global.document) init(global.document);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# E++ 1.5b2 examples
+# E++ 1.5 examples
 
 Twelve short programs, each one teaching a part of the language. Every file runs
 in the native engine (`./epp file.enpp`) and the Python engine
